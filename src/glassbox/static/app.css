@@ -75,6 +75,7 @@ button:not(.cite, .plain, .welcome button, .token, .row) { border: 0; }
 .steps { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .steps td { padding: .28rem 0; vertical-align: middle; }
 .steps .track { width: 45%; padding-inline: .8rem; }
+.steps .track + td { white-space: nowrap; }
 .lane { position: relative; height: 10px; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
 .lane i { position: absolute; top: 0; height: 10px; min-width: 3px; background: var(--accent); border-radius: 3px; }
 .steps tr.failed .lane i { background: #dc3c3d; }

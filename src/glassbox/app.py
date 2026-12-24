@@ -126,6 +126,7 @@ def create_app(box: Glassbox) -> FastAPI:
             )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-cache"  # ask first, so an update shows up at once
         return response
 
     @app.get("/api/status")

@@ -142,7 +142,7 @@ const starters = [
   ["My toes went white and numb outside. What should I do?", "rag", "different words"],
   ["What is the name of the supply ship?", "rag", "not in the handbook"],
   ["How many litres of fuel were used in total in August 2025?", "agent", "SQL"],
-  ["How many days would full fuel tanks last at the summer rate of use?", "agent", "search and arithmetic"],
+  ["How many litres of water can the melter make in a week?", "agent", "search and arithmetic"],
 ];
 let conversation = crypto.randomUUID();
 let current = null;

@@ -87,6 +87,7 @@ def test_other_websites_cannot_post_and_the_page_is_locked_down(tmp_path):
     )
     page = client.get("/")
     assert "script-src 'self'" in page.headers["content-security-policy"]
+    assert page.headers["cache-control"] == "no-cache"
     assert "<script>" not in page.text and "style=" not in page.text
     box.close()
 
