@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "glassbox-llm"
+version = "0.1.0"
+description = "A language model application stack with every step visible: RAG, agents, evals, and a small transformer from scratch."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "fastembed>=0.7",
+    "httpx>=0.27",
+    "numpy>=1.26",
+    "pydantic>=2.8",
+    "pypdf>=5",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.25"]
+mcp = ["mcp>=2.4"]
+train = ["torch>=2.4"]
+dev = ["anthropic>=2.25", "mcp>=2.4", "mypy>=1.11", "pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6"]
+
+[project.scripts]
+glassbox = "glassbox.cli:main"
+
+[project.urls]
+Repository = "https://github.com/abdulrehmanh1678-hub/glassbox"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/glassbox"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+packages = ["glassbox"]
+mypy_path = "src"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["fastembed.*", "torch.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# PyTorch is optional, so the type checker may see its classes as Any.
+module = ["glassbox.lm.model", "glassbox.lm.lora", "glassbox.lm.train"]
+disallow_subclassing_any = false
+disallow_untyped_decorators = false

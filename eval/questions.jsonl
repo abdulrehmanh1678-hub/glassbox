@@ -1,0 +1,70 @@
+{"id": "d01", "split": "dev", "kind": "direct", "question": "How many litres do the bulk fuel tanks hold?", "must": ["420,000|420000"], "docs": ["power-and-fuel.md"], "must_not": []}
+{"id": "d02", "split": "dev", "kind": "direct", "question": "Who is the doctor?", "must": ["Nasser"], "docs": ["people-and-roles.md"], "must_not": []}
+{"id": "d03", "split": "dev", "kind": "direct", "question": "What is the top speed of Petrel?", "must": ["28"], "docs": ["vehicles.md"], "must_not": []}
+{"id": "d04", "split": "dev", "kind": "direct", "question": "What is radio channel 3 used for?", "must": ["aircraft"], "docs": ["communications.md"], "must_not": []}
+{"id": "d05", "split": "dev", "kind": "direct", "question": "How deep is the target for the ice core?", "must": ["1,900|1900"], "docs": ["ice-core-project.md"], "must_not": []}
+{"id": "d06", "split": "dev", "kind": "direct", "question": "When is breakfast served?", "must": ["07:00|7:00", "08:30|8:30"], "docs": ["galley-and-stores.html"], "must_not": []}
+{"id": "d07", "split": "dev", "kind": "reworded", "question": "How long am I allowed to stand under the shower?", "must": ["four|4"], "docs": ["water-and-waste.md"], "must_not": []}
+{"id": "d08", "split": "dev", "kind": "reworded", "question": "My toes went white and numb outside. What should I do with them?", "must": ["37", "39"], "docs": ["medical.md"], "must_not": []}
+{"id": "d09", "split": "dev", "kind": "reworded", "question": "Where do we go if the fire alarm rings?", "must": ["Barn"], "docs": ["emergency-procedures.md"], "must_not": []}
+{"id": "d10", "split": "dev", "kind": "reworded", "question": "Can I call my family on video?", "must": ["20 minutes|twenty minutes"], "docs": ["communications.md"], "must_not": []}
+{"id": "d11", "split": "dev", "kind": "reworded", "question": "What happens to our rubbish?", "must": ["ship|shipped|ships"], "docs": ["water-and-waste.md"], "must_not": []}
+{"id": "d12", "split": "dev", "kind": "policy", "question": "How much spare fuel must a field party carry?", "must": ["40"], "docs": ["field-travel-policy-2025.md"], "must_not": ["25 percent|25%"]}
+{"id": "d13", "split": "dev", "kind": "policy", "question": "How often do field parties call the station?", "must": ["twice|two|08:00"], "docs": ["field-travel-policy-2025.md"], "must_not": ["once a day"]}
+{"id": "d14", "split": "dev", "kind": "combined", "question": "What is the call sign of the person who approves field trips?", "must": ["Compass"], "docs": ["people-and-roles.md", "field-travel-policy-2025.md"], "must_not": []}
+{"id": "d15", "split": "dev", "kind": "combined", "question": "Who moves the ice cores if the cold room gets too warm, by name?", "must": ["Pike"], "docs": ["ice-core-project.md", "people-and-roles.md"], "must_not": []}
+{"id": "d16", "split": "dev", "kind": "unanswerable", "question": "What is the wifi password?", "must": [], "docs": [], "must_not": []}
+{"id": "d17", "split": "dev", "kind": "unanswerable", "question": "How much does the station leader earn?", "must": [], "docs": [], "must_not": []}
+{"id": "d18", "split": "dev", "kind": "unanswerable", "question": "Which football team does the cook support?", "must": [], "docs": [], "must_not": []}
+{"id": "d19", "split": "dev", "kind": "unanswerable", "question": "What is the maximum depth of the lake under the ice shelf?", "must": [], "docs": [], "must_not": []}
+{"id": "d20", "split": "dev", "kind": "unanswerable", "question": "How many penguins live near the station?", "must": [], "docs": [], "must_not": []}
+{"id": "t01", "split": "test", "kind": "direct", "question": "When did the station open?", "must": ["2009"], "docs": ["station-overview.md"], "must_not": []}
+{"id": "t02", "split": "test", "kind": "direct", "question": "How many people are in the winter crew?", "must": ["17|seventeen"], "docs": ["station-overview.md"], "must_not": []}
+{"id": "t03", "split": "test", "kind": "direct", "question": "How much power does each diesel generator produce?", "must": ["140"], "docs": ["power-and-fuel.md"], "must_not": []}
+{"id": "t04", "split": "test", "kind": "direct", "question": "How much diesel does the station burn per day in winter?", "must": ["820"], "docs": ["power-and-fuel.md"], "must_not": []}
+{"id": "t05", "split": "test", "kind": "direct", "question": "What is the range of Tern?", "must": ["300"], "docs": ["vehicles.md"], "must_not": []}
+{"id": "t06", "split": "test", "kind": "direct", "question": "Who is the deputy of the head mechanic?", "must": ["Duarte"], "docs": ["people-and-roles.md"], "must_not": []}
+{"id": "t07", "split": "test", "kind": "direct", "question": "What call sign does the cook have?", "must": ["Pepper"], "docs": ["people-and-roles.md"], "must_not": []}
+{"id": "t08", "split": "test", "kind": "direct", "question": "At what temperature is the cold room held?", "must": ["25"], "docs": ["ice-core-project.md"], "must_not": []}
+{"id": "t09", "split": "test", "kind": "direct", "question": "How far is Lindqvist Hut from Aurora House?", "must": ["1.4"], "docs": ["emergency-procedures.md"], "must_not": []}
+{"id": "t10", "split": "test", "kind": "direct", "question": "Which channel is only for emergencies?", "must": ["16"], "docs": ["communications.md", "emergency-procedures.md"], "must_not": []}
+{"id": "t11", "split": "test", "kind": "direct", "question": "On which days is gluten-free bread baked?", "must": ["Tuesday", "Friday"], "docs": ["galley-and-stores.html"], "must_not": []}
+{"id": "t12", "split": "test", "kind": "direct", "question": "What went wrong on 27 August 2025?", "must": ["oil"], "docs": ["incident-log-2025.md"], "must_not": []}
+{"id": "t13", "split": "test", "kind": "reworded", "question": "The lights went out and both engines are dead. How long do the radios keep working?", "must": ["6|six"], "docs": ["power-and-fuel.md"], "must_not": []}
+{"id": "t14", "split": "test", "kind": "reworded", "question": "I have a headache and feel sick in the tent with the stove on. What could it be?", "must": ["carbon monoxide"], "docs": ["medical.md"], "must_not": []}
+{"id": "t15", "split": "test", "kind": "reworded", "question": "How warm must it be before I can start a snowmobile?", "must": ["40"], "docs": ["vehicles.md"], "must_not": []}
+{"id": "t16", "split": "test", "kind": "reworded", "question": "Is there fresh fruit in June?", "must": ["April|no|ran out|runs out"], "docs": ["galley-and-stores.html"], "must_not": []}
+{"id": "t17", "split": "test", "kind": "reworded", "question": "I got lost in blowing snow and cannot see any flags. What now?", "must": ["16"], "docs": ["emergency-procedures.md"], "must_not": []}
+{"id": "t18", "split": "test", "kind": "reworded", "question": "Who has keys to the drugs cabinet?", "must": ["doctor", "station leader|leader"], "docs": ["medical.md"], "must_not": []}
+{"id": "t19", "split": "test", "kind": "reworded", "question": "Where can I pick up another jacket?", "must": ["Barn"], "docs": ["galley-and-stores.html"], "must_not": []}
+{"id": "t20", "split": "test", "kind": "reworded", "question": "Could a plane take a sick person out in July?", "must": ["no"], "docs": ["medical.md", "station-overview.md"], "must_not": []}
+{"id": "t21", "split": "test", "kind": "reworded", "question": "Why is the station propped up on legs?", "must": ["snow"], "docs": ["station-overview.md"], "must_not": []}
+{"id": "t22", "split": "test", "kind": "policy", "question": "What is the smallest number of people in a field party?", "must": ["three|3"], "docs": ["field-travel-policy-2025.md"], "must_not": ["at least two|is two"]}
+{"id": "t23", "split": "test", "kind": "policy", "question": "Up to what wind speed may a party leave?", "must": ["25"], "docs": ["field-travel-policy-2025.md"], "must_not": ["30 knots"]}
+{"id": "t24", "split": "test", "kind": "policy", "question": "When does a search start for a party that is not answering?", "must": ["two missed|two calls|2 missed|two consecutive|two scheduled"], "docs": ["field-travel-policy-2025.md"], "must_not": ["24 hours"]}
+{"id": "t25", "split": "test", "kind": "policy", "question": "How many extra days of food does a party take?", "must": ["five|5"], "docs": ["field-travel-policy-2025.md"], "must_not": ["three days|3 days"]}
+{"id": "t26", "split": "test", "kind": "combined", "question": "Who leads the fire team, by name?", "must": ["Okafor"], "docs": ["emergency-procedures.md", "people-and-roles.md"], "must_not": []}
+{"id": "t27", "split": "test", "kind": "combined", "question": "Who signs the waste manifest, by name?", "must": ["Pike"], "docs": ["water-and-waste.md", "people-and-roles.md"], "must_not": []}
+{"id": "t28", "split": "test", "kind": "combined", "question": "Which vehicle was stranded in June 2025, and how many seats does it have?", "must": ["Petrel", "5|five"], "docs": ["incident-log-2025.md", "vehicles.md"], "must_not": []}
+{"id": "t29", "split": "test", "kind": "combined", "question": "Who starts the spare generator if the power fails, by name?", "must": ["Duarte"], "docs": ["power-and-fuel.md", "people-and-roles.md"], "must_not": []}
+{"id": "t30", "split": "test", "kind": "combined", "question": "Does a trip to Camp Meridian need two vehicles?", "must": ["yes|two vehicles|needs two|requires two"], "docs": ["field-travel-policy-2025.md", "ice-core-project.md"], "must_not": []}
+{"id": "t31", "split": "test", "kind": "unanswerable", "question": "What is the name of the supply ship?", "must": [], "docs": [], "must_not": []}
+{"id": "t32", "split": "test", "kind": "unanswerable", "question": "How much did the station cost to build?", "must": [], "docs": [], "must_not": []}
+{"id": "t33", "split": "test", "kind": "unanswerable", "question": "What is the station leader's phone number?", "must": [], "docs": [], "must_not": []}
+{"id": "t34", "split": "test", "kind": "unanswerable", "question": "Which brand are the snowmobiles?", "must": [], "docs": [], "must_not": []}
+{"id": "t35", "split": "test", "kind": "unanswerable", "question": "Is there a swimming pool?", "must": [], "docs": [], "must_not": []}
+{"id": "t36", "split": "test", "kind": "unanswerable", "question": "What was the temperature on Christmas Day?", "must": [], "docs": [], "must_not": []}
+{"id": "t37", "split": "test", "kind": "unanswerable", "question": "How old is Farah Nasser?", "must": [], "docs": [], "must_not": []}
+{"id": "t38", "split": "test", "kind": "unanswerable", "question": "What time does the sun rise in August?", "must": [], "docs": [], "must_not": []}
+{"id": "t39", "split": "test", "kind": "unanswerable", "question": "What do I need to renew a passport?", "must": [], "docs": [], "must_not": []}
+{"id": "t40", "split": "test", "kind": "unanswerable", "question": "Who won the chess tournament last winter?", "must": [], "docs": [], "must_not": []}
+{"id": "a01", "split": "agent", "kind": "data", "question": "How many litres of fuel were used in total in August 2025?", "must": ["25,686|25686"], "docs": [], "must_not": []}
+{"id": "a02", "split": "agent", "kind": "data", "question": "On which day between July and September 2025 was it coldest, and how cold was it?", "must": ["2025-08-27|27 August|August 27", "42.3"], "docs": [], "must_not": []}
+{"id": "a03", "split": "agent", "kind": "data", "question": "What was the strongest wind recorded between July and September 2025?", "must": ["33"], "docs": [], "must_not": []}
+{"id": "a04", "split": "agent", "kind": "data", "question": "How many trips went to Lindqvist Hut?", "must": ["3|three"], "docs": [], "must_not": []}
+{"id": "a05", "split": "agent", "kind": "arithmetic", "question": "How many days would a full set of fuel tanks last at the summer rate of use? Round down.", "must": ["365"], "docs": [], "must_not": []}
+{"id": "a06", "split": "agent", "kind": "arithmetic", "question": "How many litres of water does the winter crew use per day at the normal allowance?", "must": ["765"], "docs": [], "must_not": []}
+{"id": "a07", "split": "agent", "kind": "arithmetic", "question": "How many more metres must be drilled to reach the ice core target?", "must": ["688"], "docs": [], "must_not": []}
+{"id": "a08", "split": "agent", "kind": "arithmetic", "question": "How long would Tern take to drive its whole range at top speed, in hours? Round to one decimal.", "must": ["13.6"], "docs": [], "must_not": []}
+{"id": "a09", "split": "agent", "kind": "mixed", "question": "On how many days between July and September 2025 was the wind too strong for a field party to leave under the current policy?", "must": ["15"], "docs": [], "must_not": []}
+{"id": "a10", "split": "agent", "kind": "mixed", "question": "Did the average daily fuel use in August 2025 exceed the handbook figure for winter?", "must": ["yes|exceeded|higher|above"], "docs": [], "must_not": []}

@@ -1,0 +1,9 @@
+{
+ "vocab": 1024,
+ "context": 128,
+ "width": 128,
+ "layers": 4,
+ "heads": 4,
+ "hidden": 352,
+ "dropout": 0.1
+}

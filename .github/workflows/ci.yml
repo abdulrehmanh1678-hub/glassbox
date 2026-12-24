@@ -1,0 +1,72 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: node --check src/glassbox/static/app.js
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: pytest -n auto
+
+  transformer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - run: pytest tests/test_model.py tests/test_lm.py
+
+  # Measures quality on every push. The language model's replies are recorded, so this
+  # needs no model, and a changed prompt fails until someone records again.
+  evals:
+    runs-on: ubuntu-latest
+    defaults: { run: { shell: bash } } # stops at the first failure in a pipe
+    env: { FASTEMBED_CACHE_PATH: "${{ github.workspace }}/.models" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/cache@v4
+        with: { path: .models, key: search-models-1 }
+      - run: pip install -e .
+      - run: glassbox eval-retrieval --min-fact 0.9 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-answers --replay --min-right MIN_RIGHT | tee -a "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t glassbox .
+      - name: Start it without a language model and check that it says so
+        run: |
+          docker run -d --name box -p 8000:8000 glassbox
+          for i in $(seq 30); do curl -sf localhost:8000/api/status && break; sleep 2; done
+          curl -sf localhost:8000/api/status | grep -q '"chunks"'
+          curl -s localhost:8000/api/ask -H 'Content-Type: application/json' \
+            -d '{"question": "How many people are in the winter crew?"}' | grep -q "Can't reach Ollama"

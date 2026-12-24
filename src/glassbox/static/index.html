@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glassbox</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header class="top">
+  <h1><img src="icon.svg" alt="" width="22" height="22">glassbox</h1>
+  <nav aria-label="Views">
+    <a href="#ask">Ask</a>
+    <a href="#lab">Model lab</a>
+    <a href="#runs">Runs</a>
+  </nav>
+  <p id="status" class="quiet"></p>
+</header>
+
+<main id="ask" class="view ask">
+  <section class="talk" aria-label="Conversation">
+    <div id="messages" class="messages" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h2>Ask the Skarn Station handbook</h2>
+        <p>The station is invented, so no model can know the answers by heart. Every step between
+        your question and the answer shows up beside it.</p>
+        <ul id="starters"></ul>
+      </div>
+    </div>
+    <form id="ask-form" class="composer">
+      <fieldset class="switch">
+        <legend class="sr">How to answer</legend>
+        <label title="Search the handbook once, then answer from what was found"><input type="radio" name="mode" value="rag" checked><span>Handbook</span></label>
+        <label title="Let the model choose tools: search, SQL and a calculator"><input type="radio" name="mode" value="agent"><span>Agent</span></label>
+      </fieldset>
+      <label class="sr" for="question">Question</label>
+      <textarea id="question" rows="1" maxlength="1000" placeholder="Ask about the station" required></textarea>
+      <button type="submit" id="send">Ask</button>
+      <button type="button" id="clear" class="plain">New conversation</button>
+    </form>
+  </section>
+  <aside class="inside" aria-label="Inside this answer">
+    <h2>Inside this answer</h2>
+    <div id="inside"><p class="quiet">Ask something, and each step appears here while it runs.</p></div>
+  </aside>
+</main>
+
+<main id="lab" class="view lab" hidden>
+  <div class="intro">
+    <h2>A language model small enough to look into</h2>
+    <p>935,040 parameters, trained from scratch on Shakespeare. It runs in plain NumPy. Type
+    something and see how it cuts up the text, where it looks, and what it expects next.</p>
+  </div>
+  <p id="lab-missing" class="notice" hidden>The model isn't trained yet. Run
+    <code>python -m glassbox.lm.train</code>, then reload.</p>
+  <div id="lab-body" class="lab-grid">
+    <section class="card wide">
+      <label for="lab-text">Text</label>
+      <textarea id="lab-text" rows="2" maxlength="2000">ROMEO:
+But soft, what light</textarea>
+      <div class="controls">
+        <label>Model <select id="lab-model"></select></label>
+        <label>Temperature <output id="temperature-out"></output><input id="temperature" type="range" min="0" max="2" step="0.1" value="0.8"></label>
+        <label>Top-k <output id="top-k-out"></output><input id="top-k" type="range" min="0" max="100" step="1" value="0"></label>
+        <label>Top-p <output id="top-p-out"></output><input id="top-p" type="range" min="0.05" max="1" step="0.05" value="0.95"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h3>Tokens <span id="token-count" class="quiet"></span></h3>
+      <p class="help">The tokenizer learned these pieces by merging common pairs of characters.</p>
+      <div id="tokens" class="tokens"></div>
+    </section>
+    <section class="card">
+      <h3>What comes next?</h3>
+      <p class="help" id="kept"></p>
+      <table id="next" class="bars"><thead class="sr"><tr><th>Token</th><th>Probability</th></tr></thead><tbody></tbody></table>
+      <p class="help">Pick a token to add it to the text.</p>
+    </section>
+    <section class="card">
+      <h3>Where it looks</h3>
+      <p class="help">Each row is a token, and darker squares are the earlier tokens it draws on.</p>
+      <div class="controls">
+        <label>Layer <select id="layer"></select></label>
+        <label>Head <select id="head"></select></label>
+      </div>
+      <div id="attention" class="attention"></div>
+      <p id="attention-tip" class="tip" role="status">Point at a square to read it.</p>
+    </section>
+    <section class="card">
+      <h3>Let it write</h3>
+      <button id="write" type="button">Write 80 tokens</button>
+      <pre id="written" class="written" aria-live="polite"></pre>
+    </section>
+  </div>
+</main>
+
+<main id="runs" class="view runs" hidden>
+  <div class="intro"><h2>Runs</h2><p>Every question is recorded with its steps, prompts and token counts.</p></div>
+  <div class="runs-grid">
+    <div class="scroll"><table id="run-list"><thead><tr><th>Question</th><th>Kind</th><th class="n">Seconds</th><th class="n">Tokens in</th><th class="n">Tokens out</th></tr></thead><tbody></tbody></table></div>
+    <div id="run-detail"></div>
+  </div>
+</main>
+</body>
+</html>

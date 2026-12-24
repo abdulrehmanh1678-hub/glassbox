@@ -1,0 +1,29 @@
+services:
+  ollama:
+    image: ollama/ollama
+    volumes: [ollama:/root/.ollama]
+    healthcheck:
+      test: ollama list
+      interval: 5s
+      retries: 20
+
+  # Downloads the language model once (about 2 GB), then exits.
+  model:
+    image: ollama/ollama
+    environment: { OLLAMA_HOST: "ollama:11434" }
+    entrypoint: ["ollama", "pull", "qwen2.5:3b"]
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  glassbox:
+    build: .
+    environment: { OLLAMA_URL: "http://ollama:11434" }
+    # Only this computer can open it. There are no accounts.
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [state:/state]
+    depends_on:
+      model: { condition: service_completed_successfully }
+
+volumes:
+  ollama:
+  state:

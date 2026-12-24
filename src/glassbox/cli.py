@@ -1,0 +1,267 @@
+"""Command line: ask, serve, evaluate, benchmark, and speak MCP."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .app import Glassbox, Settings, create_app, make_llm
+from .evals import Question, Report, eval_answers, eval_retrieval, load_questions
+from .index import HNSW, FlatIndex
+from .llm import LLM, Cassette
+from .rag import Answer, RagConfig, RagPipeline
+from .retrieve import RetrievalConfig
+
+RECORDINGS = Path("eval/recordings")
+
+
+def settings_from(args: argparse.Namespace) -> Settings:
+    env = os.environ.get
+    return Settings(
+        corpus=args.corpus,
+        state=args.state,
+        models=Path(env("GLASSBOX_MODELS", "models/tiny")),
+        provider=args.provider,
+        model=args.model,
+        ollama_url=env("OLLAMA_URL", "http://127.0.0.1:11434"),
+    )
+
+
+def open_box(args: argparse.Namespace, llm: LLM | None = None) -> Glassbox:
+    box = Glassbox(settings_from(args), llm)
+    report = box.ingest()
+    if report.added or report.updated or report.removed or report.failed:
+        print(
+            f"Documents: {len(report.added)} added, {len(report.updated)} updated, "
+            f"{len(report.removed)} removed. {report.embedded} new chunks embedded.",
+            file=sys.stderr,
+        )
+    for name, why in report.failed.items():
+        print(f"Could not read {name}: {why}", file=sys.stderr)
+    return box
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    box = open_box(args)
+    events = box.agent.run(args.question) if args.agent else box.rag.run(args.question)
+    for event in events:
+        if event.kind == "span" and args.trace:
+            span = event.data
+            print(
+                f"  {'  ' * span['depth']}{span['name']:<20} {span['ms']:>8.0f} ms", file=sys.stderr
+            )
+        elif event.kind == "answer":
+            answer: Answer = event.data
+            print(answer.text)
+            for source in answer.sources:
+                if source.number in answer.check.cited:
+                    print(f"  [{source.number}] {source.heading} ({source.doc_id})")
+            return 1 if answer.status == "error" else 0
+    return 1
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    box = open_box(args)
+    print(f"glassbox with {box.llm.name}: http://{args.host}:{args.port}")
+    uvicorn.run(create_app(box), host=args.host, port=args.port, log_level="warning")
+    return 0
+
+
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp_server import build
+
+    build(open_box(args).toolbox).run("stdio")
+    return 0
+
+
+ABLATIONS: dict[str, RetrievalConfig] = {
+    "Keywords only": RetrievalConfig(vectors=False, rerank=False),
+    "Vectors only": RetrievalConfig(keywords=False, rerank=False),
+    "Both, fused": RetrievalConfig(rerank=False),
+    "Both, fused, reranked": RetrievalConfig(),
+    "The same, old policies included": RetrievalConfig(skip_superseded=False),
+}
+
+
+def cmd_eval_retrieval(args: argparse.Namespace) -> int:
+    box = open_box(args)
+    questions = load_questions(args.questions, args.split)
+    print("| Search | Recall@k | MRR | nDCG | Fact in the text |\n|---|---|---|---|---|")
+    results = {}
+    for name, config in ABLATIONS.items():
+        r = eval_retrieval(
+            questions, box.base.snapshot, box.base.embedder, box.rag.reranker, config
+        )
+        results[name] = r
+        print(
+            f"| {name} | {r['recall']:.2f} | {r['mrr']:.2f} | {r['ndcg']:.2f} | {r['fact']:.0%} |"
+        )
+    if args.min_fact and results["Both, fused, reranked"]["fact"] < args.min_fact:
+        print(f"Below the limit of {args.min_fact:.0%}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def eval_llm(args: argparse.Namespace, suite: str) -> LLM:
+    """A live model that records its replies, or the recording alone."""
+    live = make_llm(settings_from(args))
+    path = RECORDINGS / f"{suite}-{live.name.replace(':', '-')}.jsonl"
+    return Cassette(path, None if args.replay else live, live.name)
+
+
+def cmd_eval_answers(args: argparse.Namespace) -> int:
+    suite = "agent" if args.split == "agent" else "answers"
+    llm = eval_llm(args, suite)
+    box = open_box(args, llm)
+    box.rag.cache = box.rag.memory = None
+    questions: list[Question] = load_questions(args.questions, args.split)
+    if args.limit:
+        questions = questions[: args.limit]
+    ask: Any = box.agent.ask if args.split == "agent" else box.rag.ask
+    if args.no_retrieval:
+        ask = closed_book(llm)
+    began = time.perf_counter()
+    report = eval_answers(questions, ask, lambda line: print(line, file=sys.stderr, flush=True))
+    print(report.table())
+    print_checks(report)
+    print(f"\n{llm.name}, {len(questions)} questions, {time.perf_counter() - began:.0f} s")
+    if args.save:
+        args.save.write_text(
+            json.dumps(report.rows, indent=1, ensure_ascii=False), encoding="utf-8"
+        )
+    right, total = report.rate()
+    return 1 if args.min_right and right / total < args.min_right else 0
+
+
+def print_checks(report: Report) -> None:
+    answered = [r for r in report.rows if r["status"] == "answered"]
+    for flag, label in ((True, "passed the checks"), (False, "flagged by the checks")):
+        group = [r for r in answered if r["verified"] is flag]
+        if group:
+            right = sum(r["grade"] == "right" for r in group)
+            print(f"\nAnswers {label}: {len(group)}, of which right: {right}")
+
+
+def closed_book(llm: LLM) -> Any:
+    """The same model without any documents: the baseline that RAG has to beat."""
+    from .llm import drain
+    from .rag import UNKNOWN
+    from .types import Message
+
+    def ask(question: str) -> Answer:
+        prompt = (
+            "This is about Skarn Station, a research base in Antarctica. Answer in one sentence. "
+            f"If you don't know, reply with exactly: I DON'T KNOW\n\n{question}"
+        )
+        text = drain(llm.stream([Message("user", prompt)], max_tokens=100)).text.strip()
+        unknown = "don't know" in text.lower().replace("\u2019", "'")
+        return Answer(UNKNOWN if unknown else text, "unknown" if unknown else "answered", question)
+
+    return ask
+
+
+def cmd_tune(args: argparse.Namespace) -> int:
+    """Show how the relevance threshold splits answerable questions from the others."""
+    box = open_box(args)
+    rows = []
+    for q in load_questions(args.questions, "dev"):
+        pipeline = RagPipeline(box.base, box.llm, box.rag.reranker, RagConfig(retry=False))
+        from .trace import Trace
+
+        hits = pipeline._retrieve(q.question, box.base.snapshot, Trace("tune", q.id))
+        rows.append((hits[0].score, q.answerable, q.question))
+    for score, answerable, question in sorted(rows):
+        print(f"{score:7.2f}  {'answerable' if answerable else '-':10}  {question}")
+    return 0
+
+
+def cmd_bench(args: argparse.Namespace) -> int:
+    """HNSW against exact search, on clustered random vectors."""
+    rng = np.random.default_rng(0)
+    centres = rng.normal(size=(100, args.dim))
+    points = centres[rng.integers(100, size=args.size + 200)] + 0.6 * rng.normal(
+        size=(args.size + 200, args.dim)
+    )
+    points = (points / np.linalg.norm(points, axis=1, keepdims=True)).astype(np.float32)
+    data, queries = points[: args.size], points[args.size :]
+    began = time.perf_counter()
+    graph = HNSW(args.dim)
+    for vector in data:
+        graph.add(vector)
+    print(f"{args.size:,} vectors of {args.dim}, built in {time.perf_counter() - began:.1f} s\n")
+    flat = FlatIndex(data)
+    truth = [{i for i, _ in flat.search(q, 10)} for q in queries]
+    print("| Beam width | Recall@10 | Vectors compared | Share of all |\n|---|---|---|---|")
+    for ef in (10, 20, 40, 80, 160):
+        graph.comparisons = 0
+        found = [{i for i, _ in graph.search(q, 10, ef)} for q in queries]
+        recall = np.mean([len(a & b) / 10 for a, b in zip(found, truth, strict=True)])
+        compared = graph.comparisons / len(queries)
+        print(f"| {ef} | {recall:.3f} | {compared:,.0f} | {compared / args.size:.1%} |")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    env = os.environ.get
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--corpus", type=Path, default=Path(env("GLASSBOX_CORPUS", "corpus")))
+    common.add_argument("--state", type=Path, default=Path(env("GLASSBOX_STATE", "state")))
+    common.add_argument(
+        "--provider", choices=["ollama", "claude"], default=env("GLASSBOX_PROVIDER", "ollama")
+    )
+    common.add_argument("--model", default=env("GLASSBOX_MODEL", ""))
+    common.add_argument("--questions", type=Path, default=Path("eval/questions.jsonl"))
+
+    parser = argparse.ArgumentParser(prog="glassbox", description=__doc__)
+    commands = parser.add_subparsers(required=True)
+
+    def command(name: str, run: Any, about: str) -> argparse.ArgumentParser:
+        sub = commands.add_parser(name, parents=[common], help=about, description=about)
+        sub.set_defaults(run=run)
+        return sub
+
+    ask = command("ask", cmd_ask, "Ask one question")
+    ask.add_argument("question")
+    ask.add_argument("--agent", action="store_true", help="let the model use tools")
+    ask.add_argument("--trace", action="store_true", help="show each step and its time")
+    serve = command("serve", cmd_serve, "Start the web page")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    command("mcp", cmd_mcp, "Serve the tools over MCP, on standard input and output")
+    retrieval = command(
+        "eval-retrieval", cmd_eval_retrieval, "Measure search. Needs no language model"
+    )
+    retrieval.add_argument("--split", default="test", choices=["dev", "test"])
+    retrieval.add_argument("--min-fact", type=float, default=0)
+    answers = command("eval-answers", cmd_eval_answers, "Measure answers")
+    answers.add_argument("--split", default="test", choices=["dev", "test", "agent"])
+    answers.add_argument("--replay", action="store_true", help="use recorded replies only")
+    answers.add_argument(
+        "--no-retrieval", action="store_true", help="the model alone, as a baseline"
+    )
+    answers.add_argument("--limit", type=int, default=0)
+    answers.add_argument("--min-right", type=float, default=0)
+    answers.add_argument("--save", type=Path)
+    command("tune", cmd_tune, "Show relevance scores for the dev questions")
+    bench = command("bench", cmd_bench, "Compare HNSW with exact search")
+    bench.add_argument("--size", type=int, default=5000)
+    bench.add_argument("--dim", type=int, default=64)
+    args = parser.parse_args(argv)
+    result: int = args.run(args)
+    return result
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,75 @@
+{"key": "2b46b1032a26372791bb3403", "text": "[source-fc5221c6 id=\"1\" title=\"Power and fuel > Fuel use\"][/source-fc5221c6]", "stop": "end", "input": 767, "output": 34, "calls": []}
+{"key": "c5cc286843f9419189fa0516", "text": "Jonas Pike is the doctor [1].", "stop": "end", "input": 664, "output": 10, "calls": []}
+{"key": "fbc1f85f0d35e3c7f08ca4e7", "text": "[5]", "stop": "end", "input": 695, "output": 4, "calls": []}
+{"key": "fb56a1b0739a0f82e904bf5e", "text": "[1] Radio channel 3 is used for aircraft.", "stop": "end", "input": 656, "output": 13, "calls": []}
+{"key": "728f1fc933cfd142595a0056", "text": "[1] The target is 1,900 metres.", "stop": "end", "input": 559, "output": 15, "calls": []}
+{"key": "2dc2f8a0c87a507453317a93", "text": "[1]", "stop": "end", "input": 467, "output": 4, "calls": []}
+{"key": "d89e5e3f3492425c1e731de6", "text": "The shower limit is four minutes [1].", "stop": "end", "input": 567, "output": 10, "calls": []}
+{"key": "e84640cfc2e0b5158ac85586", "text": "DO NOT RUB THE SKIN, AND DO NOT USE DRY HEAT. WARM THE AREA IN WATER BETWEEN 37 AND 39 °C FOR 30 MINUTES. REPORT EVERY CASE TO THE DOCTOR, HOWEVER SMALL. [2]", "stop": "end", "input": 520, "output": 55, "calls": []}
+{"key": "89e294180f322939b1509ea3", "text": "The bulk fuel tanks hold 420,000 litres [ab7ae632 source 1: Power and fuel]", "stop": "end", "input": 699, "output": 30, "calls": []}
+{"key": "093a9cdfef55d78f1396819d", "text": "The doctor is Farah Nasser [2, 3]", "stop": "end", "input": 618, "output": 14, "calls": []}
+{"key": "6d09943402ad4ca71527a16b", "text": "Petrel's top speed is 28 km/h [2aa0a3ed]", "stop": "end", "input": 626, "output": 20, "calls": []}
+{"key": "11861f6b486a7f4392b843d4", "text": "Radio channel 3 is used for aircraft [1]", "stop": "end", "input": 559, "output": 12, "calls": []}
+{"key": "6c97bba76d2080fbc8e4354d", "text": "The target is 1,900 metres [3]", "stop": "end", "input": 480, "output": 14, "calls": []}
+{"key": "e050179e110bb3676594f784", "text": "Breakfast is served from 07:00 to 08:30 [e179d616 source 1]", "stop": "end", "input": 412, "output": 32, "calls": []}
+{"key": "578eb8468d8b1411955651e8", "text": "The shower limit is four minutes [1].", "stop": "end", "input": 486, "output": 10, "calls": []}
+{"key": "13b0fef1b44f52aa3ba487fe", "text": "NOT IN SOURCES [2]", "stop": "end", "input": 441, "output": 8, "calls": []}
+{"key": "c0255f78f6197adeaab7dc6d", "text": "The bulk fuel tanks hold 420,000 litres [1]", "stop": "end", "input": 609, "output": 18, "calls": []}
+{"key": "f5dc103f9f8c0493b2f56715", "text": "The doctor is Farah Nasser [4163e2a2].", "stop": "end", "input": 519, "output": 18, "calls": []}
+{"key": "6493bdd0af2a8873a0a41b53", "text": "Petrel's top speed is 28 km/h [1]", "stop": "end", "input": 518, "output": 15, "calls": []}
+{"key": "f0fea7b6cb8258b00d384010", "text": "Radio channel 3 is used for aircraft [1].", "stop": "end", "input": 452, "output": 12, "calls": []}
+{"key": "0eaf5e4ada63545bc4b192dc", "text": "The target is 1,900 metres [3]", "stop": "end", "input": 395, "output": 14, "calls": []}
+{"key": "c70a12f1edce786536a3cdb4", "text": "Breakfast is served from 07:00 to 08:30 [1]", "stop": "end", "input": 329, "output": 22, "calls": []}
+{"key": "2405316976d4e6268ed524c8", "text": "NOT IN SOURCES [630d96cd]", "stop": "end", "input": 361, "output": 14, "calls": []}
+{"key": "dab921b8d4799dd36201cbcf", "text": "If your toes went white and numb outside, you should not rub the skin and do not use dry heat [2]. Warm the area in water between 37 and 39 °C for 30 minutes [2].", "stop": "end", "input": 367, "output": 48, "calls": []}
+{"key": "8aaa084bacd62e4757bd2926", "text": "If the sources do not answer the question, reply only with: NOT IN SOURCES [NOT IN SOURCES]", "stop": "end", "input": 414, "output": 24, "calls": []}
+{"key": "f0f1c71c97c583793570ebcb", "text": "NOT IN SOURCES [1]", "stop": "end", "input": 553, "output": 8, "calls": []}
+{"key": "57d28770f2e5a22bda393ada", "text": "NOT IN SOURCES [1]", "stop": "end", "input": 403, "output": 8, "calls": []}
+{"key": "0034ba930344468bda3157b3", "text": "A field party carries 40 percent spare fuel [1].", "stop": "end", "input": 364, "output": 14, "calls": []}
+{"key": "991d57c9cdcdf1b27af6a895", "text": "Field parties call the station twice a day, at 08:00 and 20:00 [1].", "stop": "end", "input": 430, "output": 27, "calls": []}
+{"key": "292831c6772c6bdc2732ed2a", "text": "[1] The call sign of the person who approves field trips is Harbour.", "stop": "end", "input": 516, "output": 17, "calls": []}
+{"key": "4d701bce88a8361dff2872c6", "text": "If the cold room gets too warm, Jonas Pike moves the ice cores [7].", "stop": "end", "input": 578, "output": 18, "calls": []}
+{"key": "1ceac9cfb36bcd1735c24b62", "text": "Wifi password for the research station?", "stop": "end", "input": 66, "output": 8, "calls": []}
+{"key": "68a0c9591184ef64506fd5c3", "text": "NOT IN SOURCES [3]", "stop": "end", "input": 374, "output": 8, "calls": []}
+{"key": "4dde7d0a80978882cbae93d4", "text": "NOT IN SOURCES [3]", "stop": "end", "input": 543, "output": 8, "calls": []}
+{"key": "6b3b5aec83d3692073afe4e0", "text": "Which football team does Ryan Cook support?", "stop": "end", "input": 68, "output": 9, "calls": []}
+{"key": "298baeb599c3394cd3e3fa45", "text": "NOT IN SOURCES [3]", "stop": "end", "input": 395, "output": 8, "calls": []}
+{"key": "ed2f82d68aaed463bc471406", "text": "NOT IN SOURCES [1]", "stop": "end", "input": 386, "output": 8, "calls": []}
+{"key": "2face58f9059de21f37568c6", "text": "The bulk tanks hold 420,000 litres [1]", "stop": "end", "input": 616, "output": 17, "calls": []}
+{"key": "ecb375c256b02a1d31c5a000", "text": "The doctor is Farah Nasser [1][2][3]", "stop": "end", "input": 522, "output": 15, "calls": []}
+{"key": "5b20cd65d71cdedbf87975d3", "text": "Petrel's top speed is 28 km/h [1]", "stop": "end", "input": 521, "output": 15, "calls": []}
+{"key": "28bf241b619704ce62b3642e", "text": "Radio channel 3 is used for aircraft [1].", "stop": "end", "input": 457, "output": 12, "calls": []}
+{"key": "0d7c14182b56557da8f49816", "text": "The target for the ice core is 1,900 metres [3].", "stop": "end", "input": 400, "output": 18, "calls": []}
+{"key": "3b7b64db210877e906149d80", "text": "Breakfast is served from 07:00 to 08:30 [1]", "stop": "end", "input": 338, "output": 22, "calls": []}
+{"key": "d89f6604094f36f20051d743", "text": "NOT IN SOURCES", "stop": "end", "input": 366, "output": 5, "calls": []}
+{"key": "bceb28810166d710cadbed80", "text": "NOT IN SOURCES [2]", "stop": "end", "input": 370, "output": 8, "calls": []}
+{"key": "0396144fd2c56ef3002db638", "text": "If the fire alarm rings, you should sound the nearest alarm and leave. Every exit has a locker with ten emergency suits. The muster point is the Barn. If the Barn is on fire, muster at Magpie. [1]", "stop": "end", "input": 417, "output": 48, "calls": []}
+{"key": "807ecd07d2779381531871f1", "text": "NOT IN SOURCES [1]", "stop": "end", "input": 556, "output": 8, "calls": []}
+{"key": "71d720c42c7e9b270c347566", "text": "NOT IN SOURCES [1]", "stop": "end", "input": 406, "output": 8, "calls": []}
+{"key": "16540e1e183c59d33e7156c5", "text": "A field party carries 40 percent spare fuel [1].", "stop": "end", "input": 373, "output": 14, "calls": []}
+{"key": "5ec6b29d371d146b4832f786", "text": "Field parties call the station twice a day, at 08:00 and 20:00 [1].", "stop": "end", "input": 433, "output": 27, "calls": []}
+{"key": "ab8e09a9cc6532720f7bbc2b", "text": "[1] The field coordinator's call sign is Compass.", "stop": "end", "input": 521, "output": 13, "calls": []}
+{"key": "2d8ba7ecd7c87fa8024f893f", "text": "NOT IN SOURCES [3]", "stop": "end", "input": 583, "output": 8, "calls": []}
+{"key": "706a822d25251b1f7bdb09ba", "text": "NOT IN SOURCES [1]", "stop": "end", "input": 381, "output": 8, "calls": []}
+{"key": "17f4b3cca894541a46973a68", "text": "NOT IN SOURCES", "stop": "end", "input": 548, "output": 5, "calls": []}
+{"key": "eb12a535293d8c4167d7fdab", "text": "NOT IN SOURCES", "stop": "end", "input": 398, "output": 5, "calls": []}
+{"key": "c30d34aadeb1d5829122787f", "text": "NOT IN SOURCES", "stop": "end", "input": 391, "output": 5, "calls": []}
+{"key": "1c9bd94830530f6af6088214", "text": "{\n  \"quote\": \"[1] Fuel is delivered once a year by ship, in January. The bulk tanks hold 420,000 litres in total.\",\n  \"answered\": true,\n  \"answer\": \"The bulk tanks hold 420,000 litres in total.\",\n  \"sources\": [1]\n}", "stop": "end", "input": 637, "output": 72, "calls": []}
+{"key": "c65c09b793e21703ee52a07b", "text": "{ \"quote\": \"Role: Doctor; Name: Farah Nasser; Call sign: Willow; Deputy: Jonas Pike\", \"answered\": true, \"answer\": \"The doctor's name is Farah Nasser.\", \"sources\": [1] }", "stop": "end", "input": 543, "output": 56, "calls": []}
+{"key": "741bc77c1dcf6a74eb770353", "text": "{ \"quote\": \"Petrel; Type: Tracked carrier; Seats: 5; Range: 410 km; Top speed: 28 km/h; Fuel tank: 205 litres\", \"answered\": true, \"answer\": \"The top speed of Petrel is 28 km/h.\", \"sources\": [1] }", "stop": "end", "input": 542, "output": 76, "calls": []}
+{"key": "57570bee4e1c19ae43f73c71", "text": "{ \"quote\": \"Channel: 3; Use: Aircraft\", \"answered\": true, \"answer\": \"Radio channel 3 is used for aircraft.\", \"sources\": [1] }", "stop": "end", "input": 478, "output": 41, "calls": []}
+{"key": "161d56ffcd1b58dd5aa76f61", "text": "{\n  \"quote\": \"The target is 1,900 metres.\",\n  \"answered\": true,\n  \"answer\": \"The target for the ice core is 1,900 metres deep.\",\n  \"sources\": [3]\n}", "stop": "end", "input": 421, "output": 53, "calls": []}
+{"key": "d8a723c6eb972bf7b96fd9d2", "text": "{ \"quote\": \"Breakfast is from 07:00 to 08:30, lunch from 12:30 to 13:30 and dinner at 19:00.\", \"answered\": true, \"answer\": \"Breakfast is served from 07:00 to 08:30.\", \"sources\": [1] }", "stop": "end", "input": 359, "output": 86, "calls": []}
+{"key": "90e17e43b8a753edb6c84589", "text": "{ \"quote\": \"Showers are limited to four minutes, and to one every second day.\", \"answered\": true, \"answer\": \"You are allowed to stand under the shower for a maximum of four minutes.\", \"sources\": [1] }", "stop": "end", "input": 387, "output": 53, "calls": []}
+{"key": "30a3feed568d5fcb921c767b", "text": "{ \"quote\": \"Do not rub the skin, and do not use dry heat. Warm the area in water between 37 and 39 °C for 30 minutes.\", \"answered\": true, \"answer\": \"You should not rub your toes, and do not use dry heat. Warm the area in water between 37 and 39 °C for 30 minutes.\", \"sources\": [2] }", "stop": "end", "input": 391, "output": 91, "calls": []}
+{"key": "675c5bf0520a435933478d76", "text": "{ \"quote\": \"Sound the nearest alarm and leave. Do not go back for clothing: every exit has a locker with ten emergency suits. The muster point is the Barn.\", \"answered\": true, \"answer\": \"If the fire alarm rings, you should sound the nearest alarm and leave, using the emergency suits available at every exit. The muster point is the Barn.\", \"sources\": [1] }", "stop": "end", "input": 438, "output": 86, "calls": []}
+{"key": "40fbe1c5cd58af77779ec909", "text": "{\n  \"quote\": \"Personal video calls are allowed only in the second one, for 20 minutes per person per week.\",\n  \"answered\": true,\n  \"answer\": \"Personal video calls are allowed during the second window, which is from 14:00 to 18:00.\",\n  \"sources\": [1]\n}", "stop": "end", "input": 577, "output": 74, "calls": []}
+{"key": "73acb3f15ad02ae8f7e39924", "text": "{\n  \"quote\": \"Food waste is dried and shipped out. Used batteries and oils go in the yellow drums behind the Barn. Glass is crushed.\",\n  \"answered\": true,\n  \"answer\": \"Food waste is dried and shipped out. Used batteries and oils are placed in yellow drums behind the Barn, and glass is crushed.\",\n  \"sources\": [1]\n}", "stop": "end", "input": 427, "output": 77, "calls": []}
+{"key": "718d21d9c7942d86230250fd", "text": "{ \"quote\": \"Each party carries food for five days more than the plan needs, and 40 percent spare fuel.\",\n  \"answered\": false,\n  \"answer\": \"\",\n  \"sources\": [] }", "stop": "end", "input": 394, "output": 45, "calls": []}
+{"key": "4e5c7d7eab1bc5411a885a4f", "text": "{ \"quote\": \"Field parties call the station twice a day, at 08:00 and 20:00, on channel 6.\",\n  \"answered\": true,\n  \"answer\": \"Field parties call the station twice a day, at 08:00 and 20:00.\",\n  \"sources\": [1]\n}", "stop": "end", "input": 454, "output": 79, "calls": []}
+{"key": "99b6a97ef3e4acc967417150", "text": "{ \"quote\": \"The field coordinator approves trips of up to two nights.\", \"answered\": true, \"answer\": \"The call sign of the person who approves field trips is 'Compass'.\", \"sources\": [1] }", "stop": "end", "input": 542, "output": 51, "calls": []}
+{"key": "e82925458ba78d8ee7bd3e78", "text": "{ \"quote\": \"If the cold room rises above -22 °C an alarm sounds in Magpie, and the laboratory manager moves the cores to the snow trench behind Block C.\", \"answered\": true, \"answer\": \"The laboratory manager, Jonas Pike, moves the ice cores if the cold room gets too warm.\", \"sources\": [1] }", "stop": "end", "input": 604, "output": 74, "calls": []}
+{"key": "87bb9146d9b8b1a7af6928b2", "text": "{\n  \"quote\": \"\",\n  \"answered\": false,\n  \"answer\": \"\",\n  \"sources\": []\n}", "stop": "end", "input": 402, "output": 24, "calls": []}
+{"key": "6a60aadb134c37d79d77e77a", "text": "{\n  \"quote\": \"\",\n  \"answered\": false,\n  \"answer\": \"\",\n  \"sources\": []\n}", "stop": "end", "input": 569, "output": 24, "calls": []}
+{"key": "a8cd2228054296ff55a6b956", "text": "{\n  \"quote\": \"\",\n  \"answered\": false,\n  \"answer\": \"\",\n  \"sources\": []\n}", "stop": "end", "input": 419, "output": 24, "calls": []}
+{"key": "fc21a26db261b54409f69d86", "text": "{\n  \"quote\": \"\",\n  \"answered\": false,\n  \"answer\": \"\",\n  \"sources\": []\n}", "stop": "end", "input": 412, "output": 26, "calls": []}

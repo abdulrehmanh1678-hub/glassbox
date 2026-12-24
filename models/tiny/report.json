@@ -1,0 +1,39 @@
+{
+ "parameters": 935040,
+ "train_tokens": 414469,
+ "characters_per_token": 2.23,
+ "history": [
+  {
+   "step": 0,
+   "held_out": 6.9251
+  },
+  {
+   "step": 250,
+   "held_out": 3.8151
+  },
+  {
+   "step": 500,
+   "held_out": 3.3806
+  },
+  {
+   "step": 750,
+   "held_out": 3.2484
+  },
+  {
+   "step": 1000,
+   "held_out": 3.1597
+  },
+  {
+   "step": 1200,
+   "held_out": 3.1433
+  }
+ ],
+ "lora": {
+  "trainable": 47104,
+  "alice_loss_before": 6.4733,
+  "alice_loss_after": 3.5159,
+  "shakespeare_loss_after": 4.1171
+ },
+ "test_loss_float32": 3.5495,
+ "test_loss_int8": 3.5495
+}

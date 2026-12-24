@@ -1,0 +1,11 @@
+trip_id,departed,destination,vehicle,people,nights,purpose
+T-101,2025-02-03,Camp Meridian,Tern,6,4,science
+T-102,2025-02-20,Lindqvist Hut,Skua 1,2,0,inspection
+T-103,2025-04-11,North depot,Petrel,3,2,supply
+T-104,2025-06-13,Weather mast 2,Petrel,2,1,repair
+T-105,2025-07-08,Lindqvist Hut,Skua 2,2,0,inspection
+T-106,2025-08-19,North depot,Tern,4,1,supply
+T-107,2025-09-04,Weather mast 2,Skua 3,2,0,repair
+T-108,2025-10-06,Lindqvist Hut,Skua 1,3,0,inspection
+T-109,2025-10-14,North depot,Tern,5,3,supply
+T-110,2025-10-21,Seal colony,Petrel,3,1,science
