@@ -257,7 +257,9 @@ def main(argv: list[str] | None = None) -> int:
     answers.add_argument("--agent", action="store_true", help="answer with the agent")
     answers.add_argument("--kind", help="only this kind of question")
     answers.add_argument("--limit", type=int, default=0)
-    answers.add_argument("--min-right", type=float, default=0)
+    answers.add_argument(
+        "--min-right", type=float, default=0, help="fail below this share, such as 0.7"
+    )
     answers.add_argument("--save", type=Path)
     command("tune", cmd_tune, "Show relevance scores for the dev questions")
     bench = command("bench", cmd_bench, "Compare HNSW with exact search")

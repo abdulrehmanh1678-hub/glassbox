@@ -279,7 +279,11 @@ class RagPipeline:
         yield Event("tick", None)
 
         # An empty cache is falsy, so compare with None.
-        vector = self.base.embedder.query(search) if self.cache is not None else None
+        vector = None
+        if self.cache is not None:
+            with trace.span("embed question", model=self.base.embedder.name):
+                vector = self.base.embedder.query(search)
+            yield Event("tick", None)
         scope = f"{base.version}|{self.llm.name}|{PROMPT_VERSION}|{self.config}"
         answer = None
         if self.cache is not None and vector is not None:

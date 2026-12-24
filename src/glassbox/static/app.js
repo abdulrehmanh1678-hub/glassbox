@@ -47,11 +47,11 @@ function note(span) {
   if (span.error) return span.error;
   if (a.output_tokens !== undefined) return `${a.model}: ${a.input_tokens} tokens in, ${a.output_tokens} out`;
   if (a.hit !== undefined) return a.hit ? `reused an answer, similarity ${a.similarity}` : "nothing similar";
-  if (a.found) return `${a.found.join(" + ")} passages`;
+  if (a.found) return `${a.found.join(" + ")} passage${a.found.join() === "1" ? "" : "s"}`;
   if (a.kept !== undefined) return `${a.rankings} rankings into ${a.kept} passages`;
   if (a.passages) return `${a.passages} passages read by ${a.model.split("/").pop()}`;
   if (a.relevant !== undefined) return `best score ${a.best}, limit ${a.threshold}`;
-  if (a.sources) return `${a.sources.length} sources`;
+  if (a.sources) return `${a.sources.length} source${a.sources.length === 1 ? "" : "s"}`;
   if (a.arguments) return Object.values(a.arguments).join(", ");
   return "";
 }

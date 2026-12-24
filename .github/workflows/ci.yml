@@ -56,7 +56,8 @@ jobs:
         with: { path: .models, key: search-models-1 }
       - run: pip install -e .
       - run: glassbox eval-retrieval --min-fact 0.9 | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: glassbox eval-answers --replay --min-right MIN_RIGHT | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-answers --replay --min-right 0.7 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-answers --split agent --replay --min-right 0.5 | tee -a "$GITHUB_STEP_SUMMARY"
 
   docker:
     runs-on: ubuntu-latest
