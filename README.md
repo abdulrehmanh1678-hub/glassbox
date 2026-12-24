@@ -46,7 +46,7 @@ This path is tested against a stand-in for the API, not with real calls. The def
 ## What happens to a question
 
 ```mermaid
-flowchart LR
+flowchart TD
   Q[Question] --> C{Similar one<br>in the cache?}
   C -- yes --> A[Answer]
   C -- no --> K[Keyword search] & V[Vector search]
