@@ -96,7 +96,8 @@ function checksBlock(answer) {
   return el("section", { className: "block" }, el("h3", { textContent: "Checks" }), el("ul", { className: "checks" },
     c.quote ? line(c.quote_found, c.quote_found ? "Its quote is in the sources, word for word" : `This quote isn't in the sources: “${c.quote}”`) : null,
     c.empty ? line(false, "The answer has no words in it") : null,
-    line(c.cited.length > 0, c.cited.length ? `Cites source ${c.cited.join(", ")}` : "Cites no source"),
+    c.from_tools.length ? line(true, `From a calculation or query: ${c.from_tools.join(", ")}`) : null,
+    c.from_tools.length && !c.cited.length ? null : line(c.cited.length > 0, c.cited.length ? `Cites source ${c.cited.join(", ")}` : "Cites no source"),
     line(!c.unknown_citations.length, c.unknown_citations.length ? `Cites a source that doesn't exist: ${c.unknown_citations.join(", ")}` : "Every cited source exists"),
     line(!c.unsupported_numbers.length, c.unsupported_numbers.length ? `Not in the sources: ${c.unsupported_numbers.join(", ")}` : "Every number is in the sources"),
     line(!c.weak_sentences.length, c.weak_sentences.length ? `Shares few words with the sources: ${c.weak_sentences.join(" ")}` : "Every sentence overlaps with the sources")));

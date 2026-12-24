@@ -87,12 +87,13 @@ class Check:
     empty: bool = False  # citations and nothing else
     quote: str = ""
     quote_found: bool = True
+    from_tools: list[str] = field(default_factory=list)  # numbers a calculation or query gave
 
     @property
     def ok(self) -> bool:
         problems = (
             self.empty,
-            not self.cited,
+            not (self.cited or self.from_tools),
             not self.quote_found,
             self.unknown_citations,
             self.unsupported_numbers,

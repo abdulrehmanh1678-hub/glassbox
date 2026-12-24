@@ -119,14 +119,17 @@ def eval_llm(args: argparse.Namespace, suite: str) -> LLM:
 
 
 def cmd_eval_answers(args: argparse.Namespace) -> int:
-    suite = "agent" if args.split == "agent" else "answers"
+    agent = args.agent or args.split.startswith("agent")
+    suite = "agent" if agent else "answers"
     llm = eval_llm(args, suite)
     box = open_box(args, llm)
     box.rag.cache = box.rag.memory = None
     questions: list[Question] = load_questions(args.questions, args.split)
+    if args.kind:
+        questions = [q for q in questions if q.kind == args.kind]
     if args.limit:
         questions = questions[: args.limit]
-    ask: Any = box.agent.ask if args.split == "agent" else box.rag.ask
+    ask: Any = box.agent.ask if agent else box.rag.ask
     if args.no_retrieval:
         ask = closed_book(llm)
     began = time.perf_counter()
@@ -246,11 +249,13 @@ def main(argv: list[str] | None = None) -> int:
     retrieval.add_argument("--split", default="test", choices=["dev", "test"])
     retrieval.add_argument("--min-fact", type=float, default=0)
     answers = command("eval-answers", cmd_eval_answers, "Measure answers")
-    answers.add_argument("--split", default="test", choices=["dev", "test", "agent"])
+    answers.add_argument("--split", default="test", choices=["dev", "test", "agent-dev", "agent"])
     answers.add_argument("--replay", action="store_true", help="use recorded replies only")
     answers.add_argument(
         "--no-retrieval", action="store_true", help="the model alone, as a baseline"
     )
+    answers.add_argument("--agent", action="store_true", help="answer with the agent")
+    answers.add_argument("--kind", help="only this kind of question")
     answers.add_argument("--limit", type=int, default=0)
     answers.add_argument("--min-right", type=float, default=0)
     answers.add_argument("--save", type=Path)

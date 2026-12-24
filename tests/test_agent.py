@@ -1,9 +1,10 @@
 import asyncio
+import json
 
 import pytest
 from conftest import ScriptedLLM, call
 
-from glassbox.agent import Agent
+from glassbox.agent import Agent, invented_numbers
 from glassbox.embed import OverlapReranker
 from glassbox.tools import Evidence, Tables, Toolbox, ToolError, calculate
 from glassbox.trace import Trace
@@ -12,6 +13,83 @@ from glassbox.trace import Trace
 @pytest.fixture
 def toolbox(base, corpus):
     return Toolbox(base, OverlapReranker(), Tables(corpus / "data"))
+
+
+def native(llm, toolbox, **options):
+    return Agent(llm, toolbox, native_tools=True, **options)
+
+
+def step(action, text, facts="", missing="nothing"):
+    return json.dumps({"facts": facts, "missing": missing, "action": action, "input": text})
+
+
+def test_small_models_work_in_structured_steps(toolbox):
+    llm = ScriptedLLM(
+        step("search_documents", "bulk tanks hold litres"),
+        step("calculate", "420,000 // 1,150"),
+        step("answer", "The tanks last 365 days [1]."),
+    )
+    answer = Agent(llm, toolbox).ask("How long do the tanks last?")
+    assert answer.status == "answered" and answer.check.ok
+    choices = [o["schema"]["properties"]["action"]["enum"] for o in llm.options]
+    assert "answer" not in choices[0] and "answer" in choices[1]
+    assert "Result of calculate:\n365" in llm.seen[2][-1].content
+    assert "daily_log" in llm.seen[0][0].content
+
+
+def test_an_answer_with_something_missing_is_sent_back_once(toolbox):
+    llm = ScriptedLLM(
+        step("search_documents", "doctor"),
+        step("answer", "The doctor.", missing="the name of the doctor"),
+        step("search_documents", "who is the doctor"),
+        step("answer", ""),
+        step("answer", "Farah Nasser [1].", missing="the name of the doctor"),
+    )
+    answer = Agent(llm, toolbox).ask("Who is the doctor, by name?")
+    assert answer.text == "Farah Nasser [1]."
+    assert "still missing: the name of the doctor" in llm.seen[2][-1].content
+    assert "answer" not in llm.options[2]["schema"]["properties"]["action"]["enum"]
+    assert "was empty" in llm.seen[4][-1].content
+
+
+def test_a_rounded_result_needs_no_citation(toolbox):
+    llm = ScriptedLLM(step("calculate", "100 / 7"), step("answer", "It is 14.3."))
+    check = Agent(llm, toolbox).ask("What is 100 / 7?").check
+    assert check.ok and check.from_tools == ["14.3"] and check.unsupported_numbers == []
+
+
+def test_calculating_with_invented_numbers_is_refused(toolbox):
+    llm = ScriptedLLM(
+        step("calculate", "200 * 7"), step("calculate", "7 * 24"), step("answer", "168 hours.")
+    )
+    Agent(llm, toolbox).ask("How many hours are in a week?")
+    assert "No result so far contains 200" in llm.seen[1][-1].content
+    assert "answer" not in llm.options[1]["schema"]["properties"]["action"]["enum"]
+
+
+@pytest.mark.parametrize(
+    "expression, invented",
+    [
+        ("3200 * 7", []),
+        ("3,200 * 0.4", []),
+        ("3200 * 1.4 / 60", []),
+        ("14.64 + 1", []),
+        ("3300 * 7", ["3300"]),
+        ("20 * 120", ["120", "20"]),
+    ],
+)
+def test_numbers_need_a_source(expression, invented):
+    known = "It makes 3,200 litres a day, with 40 percent spare. 14.642857"
+    assert invented_numbers(expression, known) == invented
+
+
+def test_structured_steps_end_on_time(toolbox):
+    llm = ScriptedLLM(
+        step("calculate", "1+1"), step("calculate", "1+1"), step("answer", "It is 2.")
+    )
+    assert Agent(llm, toolbox, max_steps=3).ask("?").text == "It is 2."
+    assert "already made this call" in llm.seen[2][-2].content
+    assert llm.options[-1]["schema"]["properties"]["action"]["enum"] == ["answer"]
 
 
 def test_search_then_calculate_then_answer(toolbox):
@@ -23,7 +101,7 @@ def test_search_then_calculate_then_answer(toolbox):
         [call("calculate", expression="420000 // 1150")],
         "The tanks last 365 days [1].",
     )
-    answer = Agent(llm, toolbox).ask("How long do the tanks last?")
+    answer = native(llm, toolbox).ask("How long do the tanks last?")
     assert answer.status == "answered" and answer.check.ok
     roles = [m.role for m in llm.seen[2]]
     assert roles == ["system", "user", "assistant", "tool", "tool", "assistant", "tool"]
@@ -32,7 +110,7 @@ def test_search_then_calculate_then_answer(toolbox):
 
 def test_a_number_no_tool_returned_is_flagged(toolbox):
     llm = ScriptedLLM([call("calculate", expression="2+2")], "It is 5 days.")
-    assert Agent(llm, toolbox).ask("How long?").check.unsupported_numbers == ["5"]
+    assert native(llm, toolbox).ask("How long?").check.unsupported_numbers == ["5"]
 
 
 def test_mistakes_go_back_to_the_model(toolbox):
@@ -43,7 +121,7 @@ def test_mistakes_go_back_to_the_model(toolbox):
         [call("calculate", expression="1/0")],
         "I couldn't find that.",
     )
-    answer = Agent(llm, toolbox).ask("?")
+    answer = native(llm, toolbox).ask("?")
     replies = [m for m in llm.seen[-1] if m.role == "tool"]
     assert all(m.is_error for m in replies)
     for text, reply in zip(
@@ -55,14 +133,14 @@ def test_mistakes_go_back_to_the_model(toolbox):
 
 def test_a_loop_is_cut_short(toolbox):
     llm = ScriptedLLM(*[[call("calculate", expression="1+1")]] * 3, "It is 2.")
-    answer = Agent(llm, toolbox, max_steps=4).ask("?")
+    answer = native(llm, toolbox, max_steps=4).ask("?")
     assert "already made this call" in llm.seen[-1][-2].content
     assert llm.options[-1]["tools"] == [] and answer.text == "It is 2."
 
 
 def test_the_token_budget_forces_an_answer(toolbox):
     llm = ScriptedLLM([call("calculate", expression="1+1")], "It is 2.")
-    Agent(llm, toolbox, max_tokens=5).ask("?")
+    native(llm, toolbox, max_tokens=5).ask("?")
     assert llm.options[-1]["tools"] == []
 
 
@@ -81,6 +159,8 @@ def test_source_numbers_stay_the_same_across_searches(toolbox):
         ("round(300/22, 1)", 13.6),
         ("-2**2", -4),
         ("max(3, 7)", 7),
+        ("max(3,700)", 700),
+        ("1,150 * 2", 2300),
     ],
 )
 def test_calculator(expression, value):

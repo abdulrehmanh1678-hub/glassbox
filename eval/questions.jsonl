@@ -28,7 +28,7 @@
 {"id": "t08", "split": "test", "kind": "direct", "question": "At what temperature is the cold room held?", "must": ["25"], "docs": ["ice-core-project.md"], "must_not": []}
 {"id": "t09", "split": "test", "kind": "direct", "question": "How far is Lindqvist Hut from Aurora House?", "must": ["1.4"], "docs": ["emergency-procedures.md"], "must_not": []}
 {"id": "t10", "split": "test", "kind": "direct", "question": "Which channel is only for emergencies?", "must": ["16"], "docs": ["communications.md", "emergency-procedures.md"], "must_not": []}
-{"id": "t11", "split": "test", "kind": "direct", "question": "On which days is gluten-free bread baked?", "must": ["Tuesday", "Friday"], "docs": ["galley-and-stores.html"], "must_not": []}
+{"id": "t11", "split": "test", "kind": "direct", "question": "On which days is gluten-free bread baked?", "must": ["Tuesday|Tuesdays", "Friday|Fridays"], "docs": ["galley-and-stores.html"], "must_not": []}
 {"id": "t12", "split": "test", "kind": "direct", "question": "What went wrong on 27 August 2025?", "must": ["oil"], "docs": ["incident-log-2025.md"], "must_not": []}
 {"id": "t13", "split": "test", "kind": "reworded", "question": "The lights went out and both engines are dead. How long do the radios keep working?", "must": ["6|six"], "docs": ["power-and-fuel.md"], "must_not": []}
 {"id": "t14", "split": "test", "kind": "reworded", "question": "I have a headache and feel sick in the tent with the stove on. What could it be?", "must": ["carbon monoxide"], "docs": ["medical.md"], "must_not": []}
@@ -68,3 +68,8 @@
 {"id": "a08", "split": "agent", "kind": "arithmetic", "question": "How long would Tern take to drive its whole range at top speed, in hours? Round to one decimal.", "must": ["13.6"], "docs": [], "must_not": []}
 {"id": "a09", "split": "agent", "kind": "mixed", "question": "On how many days between July and September 2025 was the wind too strong for a field party to leave under the current policy?", "must": ["15"], "docs": [], "must_not": []}
 {"id": "a10", "split": "agent", "kind": "mixed", "question": "Did the average daily fuel use in August 2025 exceed the handbook figure for winter?", "must": ["yes|exceeded|higher|above"], "docs": [], "must_not": []}
+{"id": "g01", "split": "agent-dev", "kind": "data", "question": "How many litres of fuel were used in total in July 2025?", "must": ["25,894|25894"], "docs": [], "must_not": []}
+{"id": "g02", "split": "agent-dev", "kind": "data", "question": "How many trips used Petrel?", "must": ["3|three"], "docs": [], "must_not": []}
+{"id": "g03", "split": "agent-dev", "kind": "arithmetic", "question": "How many hours would Petrel need to drive its whole range at top speed? Round to one decimal.", "must": ["14.6"], "docs": [], "must_not": []}
+{"id": "g04", "split": "agent-dev", "kind": "arithmetic", "question": "How many litres of water can the melter make in a week?", "must": ["22,400|22400"], "docs": [], "must_not": []}
+{"id": "g05", "split": "agent-dev", "kind": "mixed", "question": "What is the name of the person who leads a crevasse rescue?", "must": ["Reyes"], "docs": [], "must_not": []}

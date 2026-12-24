@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from conftest import ROOT, ScriptedLLM, call, says
+from conftest import ROOT, ScriptedLLM, says
 from fastapi.testclient import TestClient
 
 from glassbox.app import Glassbox, Settings, create_app
@@ -42,10 +42,15 @@ def test_a_question_streams_steps_tokens_and_an_answer(tmp_path):
 
 
 def test_agent_mode_and_status(tmp_path):
-    box, client = make(tmp_path, [call("calculate", expression="2+2")], "It is 4.")
+    box, client = make(
+        tmp_path,
+        '{"facts": "", "missing": "", "action": "calculate", "input": "2+2"}',
+        '{"facts": "4", "missing": "", "action": "answer", "input": "It is 4."}',
+    )
     with client:
         got = events(client.post("/api/ask", json={"question": "2+2?", "mode": "agent"}))
-        assert ("replace", "") in got and got[-1][1]["text"] == "It is 4."
+        assert "calculate" in [d["name"] for k, d in got if k == "span"]
+        assert got[-1][1]["text"] == "It is 4."
         status = client.get("/api/status").json()
         assert len(status["documents"]) == 13 and status["chunks"] > 40
         old = [d["id"] for d in status["documents"] if d["superseded"]]

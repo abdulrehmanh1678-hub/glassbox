@@ -56,6 +56,8 @@ def calculate(expression: str) -> float:
     """Arithmetic on numbers and nothing else. Never uses eval."""
     if len(expression) > 200:
         raise ToolError("The expression is too long.")
+    if not re.search("[a-z]", expression):  # in max(3,700) the comma separates two numbers
+        expression = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", expression)
 
     def value(node: ast.AST) -> float:
         match node:
