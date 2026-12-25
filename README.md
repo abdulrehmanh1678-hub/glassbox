@@ -18,7 +18,7 @@ cd glassbox
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e .
-ollama pull qwen2.5:3b
+ollama pull qwen3:4b-instruct    # 2.5 GB, Apache 2.0 licence
 glassbox serve
 ```
 
@@ -31,7 +31,7 @@ glassbox ask "How much spare fuel must a field party carry?" --trace
 glassbox ask "How many trips used Petrel?" --agent
 ```
 
-With Docker: `docker compose up`. It downloads the language model too (about 2 GB).
+With Docker: `docker compose up`. It downloads the language model too (about 2.5 GB).
 
 **With Claude instead of a local model** (paid):
 
@@ -51,13 +51,20 @@ flowchart TD
   C -- yes --> A[Answer]
   C -- no --> K[Keyword search] & V[Vector search]
   K & V --> F[Fuse rankings] --> R[Rerank] --> E{Relevant<br>enough?}
-  E -- no --> W[Rewrite the query,<br>search once more] --> P
-  E -- yes --> P[Build prompt] --> G[Model writes a quote,<br>then the answer] --> X[Checks in code] --> A
+  E -- no --> W[Rewrite the query,<br>search once more] --> L
+  E -- yes --> L[Follow names to<br>where they are explained] --> P[Build prompt]
+  P --> G[Model writes a quote,<br>then the answer] --> X{Checks<br>in code}
+  X -- "something is missing,<br>once" --> G
+  X --> A
 ```
 
-The model must first copy the line that answers the question, then say whether it answers it, and only then write. On the practice questions that raised qwen2.5:3b from 15 to 18 right out of 20. Asked to decide first, it said "not in the sources" too often.
+**Following names.** "Who leads the fire team, by name?" needs two documents. One says that the head mechanic leads it, the other that Bram Okafor is the head mechanic, and the second shares no word with the question. So table rows, headings and sentences like "X is the Y" become entries in an index of names. When a passage uses one of those names, the passage and the entry are scored together against the question, and the pairs that answer it better than the passage alone go to the model side by side.
 
-In agent mode the model chooses between searching, SQL on the station's records, and a calculator. Here it guessed `200 * 7`. The code refused, because no source had mentioned 200, so it looked the number up.
+**Quote first.** The model must first copy the line that answers the question, then say whether it answers it, and only then write. The fields are numbered (`1_quote`, `2_answered`, `3_answer`) for a reason: some models in Ollama fill in a form in alphabetical order, whatever order you ask for. On version 0.40.26 `qwen3:4b-instruct` did, while `qwen2.5:3b` and `llama3.2:3b` kept the order. Without the numbers, "answer" would come before "quote", and the model would answer before it has looked.
+
+**A second look.** Code compares the answer with the question and the sources. If a name, a number or a year was asked for and the answer has none, or it has a number that the sources lack, the model is told so and tries once more. It may also take its answer back.
+
+In agent mode the model chooses between searching, SQL on the station's records, and a calculator. Here it doubled 86 km in its head and asked for `172 / 22`. The code refused, because no source mentions 172, so it wrote out the whole sum.
 
 ![The agent's steps, with a refused calculation in red](docs/agent.jpg)
 
@@ -69,7 +76,9 @@ In agent mode the model chooses between searching, SQL on the station's records,
 | BM25 and an HNSW vector index from scratch | [index.py](src/glassbox/index.py) |
 | Embeddings and cross-encoder reranking | [embed.py](src/glassbox/embed.py) |
 | Rank fusion, diversity (MMR), multi-query, HyDE | [retrieve.py](src/glassbox/retrieve.py) |
-| The RAG pipeline: structured output, citations, checks, corrective retry | [rag.py](src/glassbox/rag.py) |
+| Following names from one document to another | [links.py](src/glassbox/links.py) |
+| The RAG pipeline: structured output, corrective retry, second look, odds of each word | [rag.py](src/glassbox/rag.py) |
+| Checks without a model: quotes, citations, numbers, names, was the question answered | [checks.py](src/glassbox/checks.py) |
 | Semantic cache | [cache.py](src/glassbox/cache.py) |
 | Conversation memory: follow-up questions and rolling summaries | [memory.py](src/glassbox/memory.py) |
 | Prompt injection screening, hiding personal data, link cleaning | [guard.py](src/glassbox/guard.py) |
@@ -82,53 +91,66 @@ In agent mode the model chooses between searching, SQL on the station's records,
 | Transformer: RoPE, RMSNorm, SwiGLU, KV cache | [lm/model.py](src/glassbox/lm/model.py) |
 | Pretraining and LoRA fine-tuning | [lm/train.py](src/glassbox/lm/train.py), [lm/lora.py](src/glassbox/lm/lora.py) |
 | Int8 quantization, inference in plain NumPy, sampling | [lm/infer.py](src/glassbox/lm/infer.py) |
+| The same model in plain JavaScript | [static/tiny.js](src/glassbox/static/tiny.js) |
 
 Multi-query, HyDE and MMR are built and tested but off by default, because the practice questions didn't need them.
 
 ## Results
 
-All with qwen2.5:3b on a laptop. Settings were chosen on 20 practice questions, plus 5 for the agent. The questions below were run after that. They were graded by code, not by another model.
+The questions below were written after the first version and before any change to it, and none of them was used to choose a prompt or a setting. That was done on 103 practice questions. Code grades the answers, not another model. "Before" is [the first version](https://github.com/abdulrehmanh1678-hub/glassbox/tree/b41686488acdc05fba3fd171997f71929dd8d725), asked the same questions on the same kind of machine: GitHub's, with 4 cores and no graphics card.
 
-**Handbook questions (40)**
+**Handbook questions (80)**
 
-| Kind | With retrieval | Model alone |
-|---|---|---|
-| Direct | 10 of 12 | 0 of 12 |
-| Asked in other words | 6 of 9 | 0 of 9 |
-| Old and new policy disagree | 4 of 4 | 0 of 4 |
-| Needs two sections | 1 of 5 | 0 of 5 |
-| Not in the handbook | 9 of 10 | 10 of 10 |
-| **All** | **30 of 40** | **10 of 40** |
+| Kind | `qwen2.5:3b` before | `qwen2.5:3b` now | `qwen3:4b-instruct` before | `qwen3:4b-instruct` now |
+|---|---|---|---|---|
+| Direct | 19 of 20 | 20 of 20 | 15 of 20 | 20 of 20 |
+| Asked in other words | 15 of 20 | 11 of 20 | 7 of 20 | 17 of 20 |
+| Old and new policy disagree | 6 of 6 | 3 of 6 | 5 of 6 | 6 of 6 |
+| Needs two sections | 8 of 20 | 10 of 20 | 3 of 20 | 17 of 20 |
+| Not in the handbook | 9 of 14 | 10 of 14 | 13 of 14 | 13 of 14 |
+| **All** | **57 of 80** | **54 of 80** | **43 of 80** | **73 of 80** |
 
-One answer was first marked wrong because the key accepted "Tuesday" but not "Tuesdays". I corrected the key, which moved the total from 29 to 30.
+**Agent, for questions that need the records or arithmetic (30)**
 
-**Agent**: 6 of 10 on questions that need SQL or arithmetic. On the five questions that need two sections it got 3, against 1 for plain retrieval. It is slower: usually 30 to 60 seconds, against about 15.
+| Kind | `qwen2.5:3b` before | `qwen2.5:3b` now | `qwen3:4b-instruct` before | `qwen3:4b-instruct` now |
+|---|---|---|---|---|
+| Records (SQL) | 9 of 10 | 7 of 10 | 10 of 10 | 10 of 10 |
+| Arithmetic | 5 of 10 | 4 of 10 | 9 of 10 | 9 of 10 |
+| Records and handbook | 3 of 10 | 3 of 10 | 7 of 10 | 8 of 10 |
+| **All** | **17 of 30** | **14 of 30** | **26 of 30** | **27 of 30** |
 
-**Search** (the 30 answerable questions)
+`qwen2.5:3b` was the default before. `qwen3:4b-instruct` answers better, and its Apache 2.0 licence allows commercial use, which the research licence of `qwen2.5:3b` doesn't.
+
+**Search** (the 66 answerable handbook questions, without a language model)
 
 | Search | Recall@k | MRR | nDCG | Fact in the text |
 |---|---|---|---|---|
-| Keywords only | 0.98 | 0.96 | 0.96 | 97% |
-| Vectors only | 0.97 | 0.98 | 0.96 | 90% |
-| Both, fused | 0.97 | 0.98 | 0.96 | 97% |
-| Both, fused, reranked | 0.98 | 0.98 | 0.97 | 93% |
+| Keywords only | 0.96 | 0.89 | 0.90 | 91% |
+| Vectors only | 0.92 | 0.94 | 0.91 | 88% |
+| Both, fused | 0.96 | 0.95 | 0.94 | 91% |
+| Both, fused, reranked | 0.95 | 0.97 | 0.95 | 91% |
+| Reranked, following names | 0.95 | 0.97 | 0.95 | 92% |
 
 **HNSW** on 3,000 clustered random vectors finds 99.4% of the true top 10 while comparing 5.8% of them.
 
 ### What the numbers say
 
-- With 13 short documents, keyword search alone does as well as the full pipeline. On the practice questions the full pipeline was clearly better (100% against 87% of facts found). The test questions didn't confirm that.
-- The checks in code catch invented numbers, quotes and citations, but they are weak proof that an answer is right. Of 23 answers that passed, 17 were right. Of 6 that were flagged, 4 were right.
-- The usual mistake is stopping one step early, such as naming the role instead of the person.
-- 40 questions is a small test. One question is 2.5 points.
+- **The gain needs the new code and the new model together.** With the first version, `qwen3:4b-instruct` declined 35 of the 80 questions. The likely reason is the order of the form: Ollama makes this model fill it in alphabetically, so it had to say whether it found the answer before it had copied a quote.
+- **With the old model nothing improved.** It got 54, against 57 before, although it went from 55 to 72 on the 78 practice questions. What was tuned there didn't carry over. It often copies the right line and then says that the line doesn't answer the question.
+- **The agent got better because of the model.** With `qwen3:4b-instruct` the new prompts and tools brought one more question, with `qwen2.5:3b` three fewer. Another change, searching before the model's first step, looked worse on the practice questions and was dropped.
+- **The checks say more about a better model.** With `qwen3:4b-instruct`, 60 answers passed them and 59 of those were right. Of the 3 that were flagged, 1 was right. With `qwen2.5:3b`, 42 of the 49 that passed were right. For the agent they are too strict: all 17 answers that passed were right, but so were 10 of the 13 that were flagged.
+- **Some mistakes are still bad ones.** Asked how many women are in the winter crew, it guessed from first names. The checks flagged that. Asked how long a medical plane takes in January, it said "zero hours", and that passed.
+- Following names brought the missing fact into the text for 98% of the practice questions, up from 89%. On the questions above it was 92%, up from 91%.
+- An answer took 23 seconds on average, and the agent took 56.
+- One question is 1.25 points here, so a difference of two or three means little.
 
 Repeat them:
 
 ```bash
-glassbox eval-retrieval                  # no language model needed
-glassbox eval-answers --replay           # grades the recorded replies
-glassbox eval-answers                    # asks the model
-glassbox eval-answers --split agent
+glassbox eval-retrieval                          # no language model needed
+glassbox eval-answers --replay                   # grades the recorded replies
+glassbox eval-answers --trace                    # asks the model, and shows the steps of wrong answers
+glassbox eval-answers --split test-agent
 glassbox bench --size 3000
 ```
 
@@ -174,19 +196,41 @@ On Windows the command is `...\\.venv\\Scripts\\glassbox.exe`.
 
 ## Your own documents
 
-Point it at a folder of Markdown, text, HTML or PDF files, with any CSV tables in a `data` folder inside it:
+Point it at a folder of Word, PDF, Markdown, HTML or text files. Subfolders count too. CSV tables go in a `data` folder inside it, and the agent can query them.
 
 ```bash
 glassbox serve --corpus path/to/folder
 ```
 
-The prompts and the start page talk about a research station, so change those too (`rag.py`, `agent.py`, `static/`). The relevance limit was set for this handbook. `glassbox tune` shows the scores to choose a new one from.
+Say what they are about in a `glassbox.toml` in that folder. The prompts and the start page use it, so there is no code to change:
+
+```toml
+title = "Ask the choir"
+intro = "Rehearsals, concerts and who has the keys."
+name = "the notes of a choir"   # finishes "You answer questions from excerpts of ..."
+
+[[starters]]
+question = "When do we rehearse?"
+```
+
+The limit for "nothing relevant was found" suits the handbook here. `glassbox tune` shows the scores, and `min_score` in the same file changes it.
+
+## The page without a server
+
+`glassbox demo` writes a static site that plays back recorded answers with all their steps, including the wrong ones. The Model lab still runs for real, because the small transformer is written out in JavaScript as well, and a test checks that both versions give the same numbers.
+
+```bash
+glassbox demo --out dist/demo
+python -m http.server --directory dist/demo
+```
+
+CI builds it on every push, opens it in a browser on a desktop and a phone, and puts it online if GitHub Pages is switched on.
 
 ## Limits
 
 - There are no accounts. It listens on your computer only, and shouldn't be put on the internet as it is.
 - Screening for prompt injection catches known patterns, not every attack. The real protection is that every tool can only read.
-- A 3B model makes mistakes. Read the highlighted source before relying on an answer.
+- A small model makes mistakes. Read the highlighted source before relying on an answer.
 
 ## Development
 
@@ -195,5 +239,7 @@ pip install -e ".[dev]"
 pytest -n auto
 ruff check . && mypy
 ```
+
+A changed prompt needs new recordings, or the evaluation in CI fails. `glassbox eval-answers --split test --save` makes them on your computer. The **Record** workflow makes them on GitHub's.
 
 [MIT licence](LICENSE)
