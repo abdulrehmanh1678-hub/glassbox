@@ -93,10 +93,6 @@ def calculate(expression: str) -> float:
 # Tables ----------------------------------------------------------------------------------
 
 
-def _ends(values: list[str]) -> tuple[str, str]:
-    return min(values, key=float), max(values, key=float)
-
-
 class Tables:
     """CSV files as SQL tables that can be read and never changed."""
 
@@ -128,21 +124,11 @@ class Tables:
         self._db.execute(f"CREATE TABLE {table} ({columns})")
         self._db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * len(names))})", rows)
         self._db.commit()
-        about = [
-            f"{n} {self._values(sorted(set(column)), k)}"
-            for n, k, column in zip(names, kinds, zip(*rows, strict=True), strict=True)
-        ]
-        example = ", ".join(f"{n}={v}" for n, v in zip(names, rows[0], strict=True))
-        self.schema.append(f"{table}({columns}), {len(rows)} rows, for example {example}")
-        del about
-
-    @staticmethod
-    def _values(values: list[str], kind: str) -> str:
-        """What a column holds. A model that knows this doesn't have to guess a filter."""
-        if kind == "TEXT" and len(values) <= 12:
-            return "is " + ", ".join(repr(v) for v in values)
-        low, high = (values[0], values[-1]) if kind == "TEXT" else _ends(values)
-        return f"runs from {low} to {high}"
+        first, last = (
+            ", ".join(f"{n}={v}" for n, v in zip(names, row, strict=True))
+            for row in (rows[0], rows[-1])
+        )
+        self.schema.append(f"{table}({columns}), {len(rows)} rows. First: {first}. Last: {last}")
 
     @staticmethod
     def _authorise(action: int, a: str | None, b: str | None, *_: Any) -> int:

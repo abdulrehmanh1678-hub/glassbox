@@ -18,7 +18,7 @@ cd glassbox
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e .
-ollama pull qwen3:4b-instruct
+ollama pull qwen3:4b-instruct    # 2.5 GB, Apache 2.0 licence
 glassbox serve
 ```
 
@@ -54,7 +54,7 @@ flowchart TD
   E -- no --> W[Rewrite the query,<br>search once more] --> L
   E -- yes --> L[Follow names to<br>where they are explained] --> P[Build prompt]
   P --> G[Model writes a quote,<br>then the answer] --> X{Checks<br>in code}
-  X -- "a name was asked for,<br>and there is none" --> G
+  X -- "something is missing,<br>once" --> G
   X --> A
 ```
 
@@ -62,7 +62,7 @@ flowchart TD
 
 **Quote first.** The model must first copy the line that answers the question, then say whether it answers it, and only then write. The fields are numbered (`1_quote`, `2_answered`, `3_answer`) for a reason: some models in Ollama fill in a form in alphabetical order, whatever order you ask for. On version 0.40.26 `qwen3:4b-instruct` did, while `qwen2.5:3b` and `llama3.2:3b` kept the order. Without the numbers, "answer" would come before "quote", and the model would answer before it has looked.
 
-**A second look.** Code compares the answer with the question. If a name, a number or a year was asked for and the answer has none, the model is told so and tries once more.
+**A second look.** Code compares the answer with the question and the sources. If a name, a number or a year was asked for and the answer has none, or it has a number that the sources lack, the model is told so and tries once more. It may also take its answer back.
 
 In agent mode the model chooses between searching, SQL on the station's records, and a calculator. Here it guessed `200 * 7`. The code refused, because no source had mentioned 200, so it looked the number up.
 
@@ -78,7 +78,7 @@ In agent mode the model chooses between searching, SQL on the station's records,
 | Rank fusion, diversity (MMR), multi-query, HyDE | [retrieve.py](src/glassbox/retrieve.py) |
 | Following names from one document to another | [links.py](src/glassbox/links.py) |
 | The RAG pipeline: structured output, corrective retry, second look, odds of each word | [rag.py](src/glassbox/rag.py) |
-| Checks without a model: quotes, citations, numbers, was the question answered | [checks.py](src/glassbox/checks.py) |
+| Checks without a model: quotes, citations, numbers, names, was the question answered | [checks.py](src/glassbox/checks.py) |
 | Semantic cache | [cache.py](src/glassbox/cache.py) |
 | Conversation memory: follow-up questions and rolling summaries | [memory.py](src/glassbox/memory.py) |
 | Prompt injection screening, hiding personal data, link cleaning | [guard.py](src/glassbox/guard.py) |

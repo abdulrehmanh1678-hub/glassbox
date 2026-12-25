@@ -142,8 +142,6 @@ class Agent:
         self.max_steps, self.max_tokens = max_steps, max_tokens
         self.native_tools = llm.hosted if native_tools is None else native_tools
 
-    search_first = False
-
     def ask(self, question: str) -> Answer:
         for event in self.run(question):
             if event.kind == "answer":
@@ -178,9 +176,6 @@ class Agent:
             name=self.toolbox.profile.name, tools=self._describe_tools()
         )
         messages = [Message("system", system), Message("user", question)]
-        if not self.native_tools and self.search_first:
-            messages.append(self._first_search(question, evidence, trace))
-            yield Event("tick", None)
         done_before: set[str] = set()
         repeats = 0
         objections: set[str] = set()
@@ -219,7 +214,8 @@ class Agent:
                             if made_up := invented_numbers(sum_, known):
                                 raise ToolError(
                                     f"No result so far contains {', '.join(made_up)}. "
-                                    "Look the numbers up first."
+                                    "Look the numbers up first. If you worked one out, write "
+                                    "out the whole calculation instead."
                                 )
                             if odd := needless_numbers(sum_, question, known):
                                 doubt = (
@@ -251,13 +247,6 @@ class Agent:
                     )
                 messages.append(reply)
                 yield Event("tick", None)
-
-    def _first_search(self, question: str, evidence: Evidence, trace: Trace) -> Message:
-        """Search before the model thinks. A small one often starts in the wrong place."""
-        with trace.span("search_documents", arguments={"query": question}) as span:
-            found = self.toolbox.run("search_documents", {"query": question}, evidence, trace)
-            span.set(result=found)
-        return Message("user", f"Result of search_documents:\n{found}\n\nNext step?")
 
     def _think_native(
         self,
@@ -304,7 +293,8 @@ class Agent:
             actions.remove("calculate")  # there is nothing to calculate with yet
         schema = strict_schema(Step)
         schema["properties"]["4_input"]["minLength"] = 1
-        # After an objection that something is missing, answering isn't one of the choices.
+        # Before anything has been looked up, answering isn't one of the choices.
+        # After an objection that something is missing, neither is it.
         looked = any(m.role == "user" and m.content.startswith("Result of") for m in messages)
         may_answer = last or (looked and not messages[-1].content.startswith(_MISSING))
         schema["properties"]["3_action"]["enum"] = actions + (["answer"] if may_answer else [])

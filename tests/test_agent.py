@@ -31,8 +31,8 @@ def test_small_models_work_in_structured_steps(toolbox):
     )
     answer = Agent(llm, toolbox).ask("How long do the tanks last?")
     assert answer.status == "answered" and answer.check.ok
-    first = llm.seen[0][-1].content  # it starts with a search for the question itself
-    assert first.startswith("Result of search_documents:\n[1] ")
+    choices = [o["schema"]["properties"]["3_action"]["enum"] for o in llm.options]
+    assert "answer" not in choices[0] and "answer" in choices[1]
     assert "Result of calculate:\n365" in llm.seen[2][-1].content
     assert "daily_log" in llm.seen[0][0].content
 
@@ -61,7 +61,8 @@ def test_a_rounded_result_needs_no_citation(toolbox):
 def test_an_answer_left_in_the_notes_is_used(toolbox):
     for lost in ("none", "Who is the doctor?"):
         reply = step("answer", lost, facts="The doctor is Farah Nasser.")
-        answer = Agent(ScriptedLLM(reply, reply), toolbox).ask("Who is the doctor?")
+        llm = ScriptedLLM(step("search_documents", "doctor"), reply, reply)
+        answer = Agent(llm, toolbox).ask("Who is the doctor?")
         assert answer.text == "The doctor is Farah Nasser."
 
 
@@ -93,6 +94,7 @@ def test_calculating_with_invented_numbers_is_refused(toolbox):
     )
     Agent(llm, toolbox).ask("How many hours are in a week?")
     assert "No result so far contains 200" in llm.seen[1][-1].content
+    assert "answer" not in llm.options[1]["schema"]["properties"]["3_action"]["enum"]
 
 
 @pytest.mark.parametrize(
