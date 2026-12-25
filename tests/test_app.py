@@ -44,8 +44,8 @@ def test_a_question_streams_steps_tokens_and_an_answer(tmp_path):
 def test_agent_mode_and_status(tmp_path):
     box, client = make(
         tmp_path,
-        '{"facts": "", "missing": "", "action": "calculate", "input": "2+2"}',
-        '{"facts": "4", "missing": "", "action": "answer", "input": "It is 4."}',
+        '{"1_facts": "", "2_missing": "", "3_action": "calculate", "4_input": "2+2"}',
+        '{"1_facts": "4", "2_missing": "", "3_action": "answer", "4_input": "It is 4."}',
     )
     with client:
         got = events(client.post("/api/ask", json={"question": "2+2?", "mode": "agent"}))
@@ -75,7 +75,7 @@ def test_bad_requests_are_refused(tmp_path, body):
 
 
 def test_other_websites_cannot_post_and_the_page_is_locked_down(tmp_path):
-    box, client = make(tmp_path, says("x"))
+    box, client = make(tmp_path, says("They hold 420,000."))
     body = {"question": "How many litres do the bulk tanks hold?"}
     assert (
         client.post("/api/ask", json=body, headers={"Origin": "https://evil.example"}).status_code
@@ -127,6 +127,7 @@ def question(**more):
             question(must=("25",), must_not=("30 knots",)),
             "wrong",
         ),
+        ("There are some [5].", "answered", question(must=("5|five",)), "wrong"),
         ("Unknown", "unknown", question(must=("5",)), "abstained"),
         ("Unknown", "unknown", question(kind="unanswerable"), "right"),
         ("It is blue.", "answered", question(kind="unanswerable"), "wrong"),
@@ -146,7 +147,12 @@ def test_report_adds_up():
 
 
 def test_the_question_set_is_sound(corpus):
-    for split, least in (("dev", 20), ("test", 40), ("agent", 10)):
+    for split, least in (
+        ("practice", 70),
+        ("practice-agent", 20),
+        ("test", 80),
+        ("test-agent", 30),
+    ):
         questions = load_questions(ROOT / "eval" / "questions.jsonl", split)
         assert len(questions) >= least and len({q.question for q in questions}) == len(questions)
         for q in questions:

@@ -116,6 +116,21 @@ def numbers(text: str) -> set[str]:
     return found
 
 
+_SPELLED = dict(
+    zip(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen "  # noqa: SIM905
+        "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(),
+        map(str, range(21)),
+        strict=True,
+    )
+)
+
+
+def spelled_numbers(text: str) -> set[str]:
+    """Numbers written as words, as digits. An answer may say 3 where its source says three."""
+    return {_SPELLED[word] for word in _WORD.findall(text.lower()) if word in _SPELLED}
+
+
 def estimate_tokens(text: str) -> int:
     """Rough size of a text in tokens, for budgets. Providers report the real number later."""
     return max(1, round(len(text) / 3.8))

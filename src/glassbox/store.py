@@ -15,6 +15,7 @@ import numpy as np
 from .embed import Embedder
 from .index import BM25, FlatIndex
 from .ingest import SUPPORTED, Splitter, chunk_document, load_file, split_structured
+from .links import Entries
 from .types import Chunk, Document, Section
 
 _SCHEMA = """
@@ -46,6 +47,7 @@ class Snapshot:
     vectors: np.ndarray
     bm25: BM25
     dense: FlatIndex
+    entries: Entries
     documents: dict[str, Document]
     version: str
 
@@ -68,7 +70,12 @@ class KnowledgeBase:
         report = IngestReport()
         with self._lock:
             known = dict(self._db.execute("SELECT id, hash FROM documents"))
-            files = {p.name: p for p in sorted(folder.iterdir()) if p.suffix.lower() in SUPPORTED}
+            files = {
+                name: path
+                for path in sorted(folder.rglob("*"))
+                if path.suffix.lower() in SUPPORTED
+                and not (name := path.relative_to(folder).as_posix()).startswith(".")
+            }
             for name, path in files.items():
                 # The splitter and the screen are code: a change in them must rebuild too.
                 digest = hashlib.sha256(path.read_bytes()).hexdigest() + self._recipe
@@ -76,7 +83,7 @@ class KnowledgeBase:
                     report.unchanged += 1
                     continue
                 try:
-                    document = load_file(path)
+                    document = load_file(path, name)
                     chunks = chunk_document(document, self._split)
                 except Exception as error:  # one bad file must not stop the rest
                     report.failed[name] = f"{type(error).__name__}: {error}"
@@ -169,7 +176,11 @@ class KnowledgeBase:
             ).fetchone()
             vectors[i] = np.frombuffer(blob, dtype=np.float32)
         version = _digest("".join(c.id for c in chunks) + self.embedder.name)[:12]
-        return Snapshot(chunks, vectors, BM25(texts), FlatIndex(vectors), documents, version)
+        # Links lead only to text that may be shown: nothing held back, nothing out of date.
+        entries = Entries(c for c in chunks if not c.quarantined and not c.superseded)
+        return Snapshot(
+            chunks, vectors, BM25(texts), FlatIndex(vectors), entries, documents, version
+        )
 
     def close(self) -> None:
         self._db.close()

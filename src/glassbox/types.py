@@ -76,6 +76,15 @@ class Message:
     raw: Any = None
 
 
+@dataclass(frozen=True)
+class Piece:
+    """A piece of a reply, how likely the model found it, and what else it considered."""
+
+    text: str
+    p: float
+    others: tuple[tuple[str, float], ...] = ()
+
+
 @dataclass
 class Completion:
     text: str
@@ -85,3 +94,6 @@ class Completion:
     stop: str = "end"  # end, length, tool or refusal
     model: str = ""
     raw: Any = None
+    odds: list[Piece] = field(default_factory=list)  # if the provider says
+    sent: list[Message] | None = None  # the prompt that left this machine, if it was changed
+    seconds: float = 0.0  # only on a recorded reply: how long the model took

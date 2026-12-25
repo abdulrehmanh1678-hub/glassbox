@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from .embed import Embedder, Reranker
 from .index import maximal_marginal_relevance, reciprocal_rank_fusion
-from .llm import LLM, structured
+from .llm import LLM, drain, structured, traced
 from .store import Snapshot
 from .trace import Trace
 from .types import Hit, Message
@@ -33,24 +33,22 @@ class Wordings(BaseModel):
 
 
 def expand_query(
-    question: str, mode: str, llm: LLM | None, trace: Trace
+    question: str, mode: str, llm: LLM | None, trace: Trace, name: str = "a collection of documents"
 ) -> tuple[list[str], str | None]:
     """More ways to find the same answer: extra search texts, and a text to embed."""
     if mode == "none" or llm is None:
         return [question], None
     if mode == "multi":
         prompt = (
-            "Write three short search queries that would find the answer to this question in a "
-            f"station handbook. Use different words in each.\n\nQuestion: {question}"
+            "Write three short search queries that would find the answer to this question in "
+            f"{name}. Use different words in each.\n\nQuestion: {question}"
         )
         reply = structured(trace, "expand query", llm, [Message("user", prompt)], Wordings, 120)
         extra = [q for q in (reply.queries if reply else []) if q.strip()]
         return [question, *extra[:3]], None
     if mode == "hyde":
-        from .llm import drain, traced
-
         prompt = (
-            "Write one or two sentences, as they might appear in a station handbook, that answer "
+            f"Write one or two sentences, as they might appear in {name}, that answer "
             f"this question. Invent the details.\n\nQuestion: {question}"
         )
         messages = [Message("user", prompt)]
@@ -66,9 +64,10 @@ def retrieve(
     config: RetrievalConfig,
     trace: Trace,
     llm: LLM | None = None,
+    name: str = "a collection of documents",
 ) -> list[Hit]:
     """Search wide with cheap methods, merge, then let a careful model pick the best few."""
-    queries, imagined = expand_query(question, config.expand, llm, trace)
+    queries, imagined = expand_query(question, config.expand, llm, trace, name)
     usable = {
         i
         for i, c in enumerate(base.chunks)

@@ -6,7 +6,7 @@ import json
 import re
 import threading
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -22,6 +22,7 @@ from .llm import LLM, Claude, Ollama
 from .lm.bpe import Tokenizer
 from .lm.infer import State, TinyLM, filter_probabilities
 from .memory import Memory
+from .profile import Profile
 from .rag import Event, RagConfig, RagPipeline
 from .store import IngestReport, KnowledgeBase
 from .tools import Tables, Toolbox
@@ -35,6 +36,7 @@ class Settings:
     corpus: Path = Path("corpus")
     state: Path = Path("state")
     models: Path = Path("models/tiny")
+    results: Path = Path("eval/results")
     provider: str = "ollama"
     model: str = ""
     ollama_url: str = "http://127.0.0.1:11434"
@@ -65,9 +67,18 @@ class Glassbox:
         reranker = reranker or CrossEncoder()
         self.traces = TraceStore(settings.state / "traces.db")
         self.memory = Memory(settings.state / "memory.db")
-        self.toolbox = Toolbox(self.base, reranker, Tables(settings.corpus / "data"))
+        self.profile = Profile.load(settings.corpus)
+        tables = Tables(settings.corpus / "data")
+        self.toolbox = Toolbox(self.base, reranker, tables, self.profile)
         self.rag = RagPipeline(
-            self.base, self.llm, reranker, RagConfig(), SemanticCache(), self.memory, self.traces
+            self.base,
+            self.llm,
+            reranker,
+            RagConfig(),
+            SemanticCache(),
+            self.memory,
+            self.traces,
+            self.profile,
         )
         self.agent = Agent(self.llm, self.toolbox, self.traces)
 
@@ -102,6 +113,33 @@ def _sse(events: Iterator[Event]) -> Iterator[str]:
         yield f"event: {event.kind}\ndata: {json.dumps(data, default=str)}\n\n"
 
 
+def describe(box: Glassbox) -> dict[str, Any]:
+    """What the page needs to know before the first question."""
+    base = box.base.snapshot
+    return {
+        "model": box.llm.name,
+        "hosted": box.llm.hosted,
+        "embedder": box.base.embedder.name,
+        "version": base.version,
+        "chunks": len(base.chunks),
+        "documents": [
+            {
+                "id": d.id,
+                "title": d.title,
+                "superseded": d.superseded,
+                "chunks": sum(c.doc_id == d.id for c in base.chunks),
+                "quarantined": [
+                    c.quarantined for c in base.chunks if c.doc_id == d.id and c.quarantined
+                ],
+            }
+            for d in base.documents.values()
+        ],
+        "tables": box.toolbox.tables.schema,
+        "profile": asdict(box.profile),
+        "lab": sorted(p.parent.name for p in box.settings.models.glob("*/weights.npz")),
+    }
+
+
 def create_app(box: Glassbox) -> FastAPI:
     app = FastAPI(title="glassbox", docs_url="/api/docs", redoc_url=None)
     # A laptop runs one local model at a time. A queue is kinder than a crash.
@@ -131,28 +169,7 @@ def create_app(box: Glassbox) -> FastAPI:
 
     @app.get("/api/status")
     def status() -> dict[str, Any]:
-        base = box.base.snapshot
-        return {
-            "model": box.llm.name,
-            "hosted": box.llm.hosted,
-            "embedder": box.base.embedder.name,
-            "version": base.version,
-            "chunks": len(base.chunks),
-            "documents": [
-                {
-                    "id": d.id,
-                    "title": d.title,
-                    "superseded": d.superseded,
-                    "chunks": sum(c.doc_id == d.id for c in base.chunks),
-                    "quarantined": [
-                        c.quarantined for c in base.chunks if c.doc_id == d.id and c.quarantined
-                    ],
-                }
-                for d in base.documents.values()
-            ],
-            "tables": box.toolbox.tables.schema,
-            "lab": sorted(p.parent.name for p in box.settings.models.glob("*/weights.npz")),
-        }
+        return describe(box)
 
     @app.post("/api/ask")
     def ask(body: AskBody) -> StreamingResponse:
@@ -179,6 +196,12 @@ def create_app(box: Glassbox) -> FastAPI:
     def forget(conversation_id: str) -> dict[str, bool]:
         box.memory.forget(conversation_id)
         return {"ok": True}
+
+    @app.get("/api/tests")
+    def tests() -> list[dict[str, Any]]:
+        """The saved results of the last evaluation."""
+        files = sorted(box.settings.results.glob("test*.json"))
+        return [json.loads(p.read_text(encoding="utf-8")) for p in files]
 
     @app.get("/api/traces")
     def traces() -> list[dict[str, Any]]:

@@ -16,7 +16,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
-      - run: node --check src/glassbox/static/app.js
+      - run: for file in src/glassbox/static/*.js; do node --check "$file" || exit 1; done
 
   test:
     strategy:
@@ -42,8 +42,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest tests/test_model.py tests/test_lm.py
 
-  # Measures quality on every push. The language model's replies are recorded, so this
-  # needs no model, and a changed prompt fails until someone records again.
+  # Measures quality on every push. The language model's replies are recorded, so this needs no
+  # model, and a changed prompt fails until someone records again (see record.yml).
   evals:
     runs-on: ubuntu-latest
     defaults: { run: { shell: bash } } # stops at the first failure in a pipe
@@ -54,10 +54,20 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/cache@v4
         with: { path: .models, key: search-models-1 }
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"
       - run: glassbox eval-retrieval --min-fact 0.9 | tee -a "$GITHUB_STEP_SUMMARY"
       - run: glassbox eval-answers --replay --min-right 0.7 | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: glassbox eval-answers --split agent --replay --min-right 0.5 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-answers --split test-agent --replay --min-right 0.5 | tee -a "$GITHUB_STEP_SUMMARY"
+      # The page with recorded answers, opened in a real browser.
+      - run: glassbox demo --out dist/demo
+      - run: playwright install --with-deps chromium
+      - run: pytest tests/browser
+        env: { GLASSBOX_SITE: dist/demo }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: dist/pictures, if-no-files-found: ignore }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist/demo }
 
   docker:
     runs-on: ubuntu-latest
@@ -71,3 +81,14 @@ jobs:
           curl -sf localhost:8000/api/status | grep -q '"chunks"'
           curl -s localhost:8000/api/ask -H 'Content-Type: application/json' \
             -d '{"question": "How many people are in the winter crew?"}' | grep -q "Can't reach Ollama"
+
+  # Puts the demo online, once GitHub Pages is switched on in the repository's settings.
+  pages:
+    needs: [lint, test, transformer, evals, docker]
+    if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy

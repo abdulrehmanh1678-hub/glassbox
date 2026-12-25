@@ -23,7 +23,7 @@ dependencies = [
 claude = ["anthropic>=2.25"]
 mcp = ["mcp>=2.4"]
 train = ["torch>=2.4"]
-dev = ["anthropic>=2.25", "mcp>=2.4", "mypy>=1.11", "pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6"]
+dev = ["anthropic>=2.25", "mcp>=2.4", "mypy>=1.11", "playwright>=1.48", "pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6"]
 
 [project.scripts]
 glassbox = "glassbox.cli:main"
@@ -36,6 +36,7 @@ packages = ["src/glassbox"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["browser"] # needs a built demo: GLASSBOX_SITE=dist/demo pytest tests/browser
 pythonpath = ["src"]
 addopts = "-q"
 

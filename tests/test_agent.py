@@ -20,7 +20,7 @@ def native(llm, toolbox, **options):
 
 
 def step(action, text, facts="", missing="nothing"):
-    return json.dumps({"facts": facts, "missing": missing, "action": action, "input": text})
+    return json.dumps({"1_facts": facts, "2_missing": missing, "3_action": action, "4_input": text})
 
 
 def test_small_models_work_in_structured_steps(toolbox):
@@ -31,7 +31,7 @@ def test_small_models_work_in_structured_steps(toolbox):
     )
     answer = Agent(llm, toolbox).ask("How long do the tanks last?")
     assert answer.status == "answered" and answer.check.ok
-    choices = [o["schema"]["properties"]["action"]["enum"] for o in llm.options]
+    choices = [o["schema"]["properties"]["3_action"]["enum"] for o in llm.options]
     assert "answer" not in choices[0] and "answer" in choices[1]
     assert "Result of calculate:\n365" in llm.seen[2][-1].content
     assert "daily_log" in llm.seen[0][0].content
@@ -48,7 +48,7 @@ def test_an_answer_with_something_missing_is_sent_back_once(toolbox):
     answer = Agent(llm, toolbox).ask("Who is the doctor, by name?")
     assert answer.text == "Farah Nasser [1]."
     assert "still missing: the name of the doctor" in llm.seen[2][-1].content
-    assert "answer" not in llm.options[2]["schema"]["properties"]["action"]["enum"]
+    assert "answer" not in llm.options[2]["schema"]["properties"]["3_action"]["enum"]
     assert "was empty" in llm.seen[4][-1].content
 
 
@@ -64,7 +64,7 @@ def test_calculating_with_invented_numbers_is_refused(toolbox):
     )
     Agent(llm, toolbox).ask("How many hours are in a week?")
     assert "No result so far contains 200" in llm.seen[1][-1].content
-    assert "answer" not in llm.options[1]["schema"]["properties"]["action"]["enum"]
+    assert "answer" not in llm.options[1]["schema"]["properties"]["3_action"]["enum"]
 
 
 @pytest.mark.parametrize(
@@ -89,7 +89,7 @@ def test_structured_steps_end_on_time(toolbox):
     )
     assert Agent(llm, toolbox, max_steps=3).ask("?").text == "It is 2."
     assert "already made this call" in llm.seen[2][-2].content
-    assert llm.options[-1]["schema"]["properties"]["action"]["enum"] == ["answer"]
+    assert llm.options[-1]["schema"]["properties"]["3_action"]["enum"] == ["answer"]
 
 
 def test_search_then_calculate_then_answer(toolbox):
@@ -197,7 +197,7 @@ def test_sql_answers_questions(corpus):
         tables.query("SELECT count(*) AS n FROM trips WHERE destination = 'Lindqvist Hut'")
         == "n\n3"
     )
-    assert "(no rows)" in tables.query("SELECT * FROM trips WHERE people > 99")
+    assert "nothing matches" in tables.query("SELECT * FROM trips WHERE people > 99")
     assert "only the first 50 rows" in tables.query("SELECT * FROM daily_log")
 
 

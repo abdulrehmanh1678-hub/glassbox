@@ -1,62 +1,72 @@
 name: Record
+# Asks the real model the evaluation questions, on GitHub's machines, and saves its replies.
+# CI replays them on every push. Run this again after changing a prompt.
 on:
   workflow_dispatch:
     inputs:
-      split: { description: "Which questions", default: baseline }
+      split: { description: "Which questions", default: practice }
       model: { description: "Ollama model", default: "qwen2.5:3b" }
       commit: { description: "Commit the replies to this branch", type: boolean, default: false }
-      ollama: { description: "Ollama version", default: "" }
 permissions: { contents: read }
 
 jobs:
-  # In which order does each version of Ollama write the fields of a reply?
-  order:
-    if: inputs.split == 'order'
+  ask:
     strategy:
       fail-fast: false
-      matrix: { model: ["qwen2.5:0.5b", "qwen2.5:3b", "qwen3:4b-instruct", "llama3.2:3b"] }
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          sudo pkill ollama || true; sleep 2
-          (ollama serve > server.log 2>&1 &)
-          for i in $(seq 30); do ollama list && break; sleep 1; done
-          ollama pull ${{ matrix.model }} > /dev/null 2>&1
-          ollama show --modelfile ${{ matrix.model }} > Modelfile
-          ollama create copied -f Modelfile > /dev/null 2>&1
-          for model in ${{ matrix.model }} copied; do
-            curl -s localhost:11434/api/chat -d '{"model":"'$model'","stream":false,"options":{"temperature":0,"num_predict":60},"messages":[{"role":"user","content":"The sky is blue. What colour is the sky?"}],"format":{"type":"object","properties":{"quote":{"type":"string"},"answered":{"type":"boolean"},"answer":{"type":"string"}},"required":["quote","answered","answer"]}}' | python3 -c 'import json,sys; r=json.load(sys.stdin); print("ORDER '$model'", r["message"]["content"] if "message" in r else r)'
-          done
-          ollama -v; grep -i -E "starting|engine|runner" server.log | cut -c1-300 | tail -8; nproc; grep -m1 "model name" /proc/cpuinfo
-
-  # The version before these changes, on the new questions.
-  before:
-    if: inputs.split == 'baseline'
-    strategy:
-      fail-fast: false
-      matrix:
-        split: [test, agent, dev, agent-dev]
+      matrix: { part: [1, 2, 3, 4] }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { FASTEMBED_CACHE_PATH: "${{ github.workspace }}/.models" }
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: |
-          cp eval/questions.jsonl /tmp/questions.jsonl
-          git checkout -q b41686488acdc05fba3fd171997f71929dd8d725
-          sed -E 's/"split": "practice"/"split": "dev"/; s/"split": "test-agent"/"split": "agent"/; s/"split": "practice-agent"/"split": "agent-dev"/' /tmp/questions.jsonl > eval/questions.jsonl
-          rm eval/recordings/*
-          pip install -e .
-      - run: |
-          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${{ inputs.ollama }} sh
-          (ollama serve > /dev/null 2>&1 &) # not every machine starts it by itself
-          for i in $(seq 30); do ollama list && break; sleep 1; done
-          ollama pull "$MODEL" > /dev/null 2>&1; ollama -v; ollama show "$MODEL" --license | head -5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/cache@v4
+        with: { path: .models, key: search-models-1 }
+      - run: pip install -e .
+      - name: Start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /dev/null 2>&1 &) # does nothing if the installer started it
+          for i in $(seq 30); do ollama list > /dev/null 2>&1 && break; sleep 1; done
+          ollama --version
+      - run: ollama pull "$MODEL"
         env: { MODEL: "${{ inputs.model }}" }
-      - run: glassbox eval-answers --split ${{ matrix.split }} --save rows.json
-      - run: echo "ROWS $(base64 -w0 < rows.json) END"
+      - run: |
+          rm -f eval/recordings/"$SPLIT"-*.jsonl
+          glassbox eval-answers --split "$SPLIT" --model "$MODEL" --part ${{ matrix.part }}/4
+        env: { MODEL: "${{ inputs.model }}", SPLIT: "${{ inputs.split }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.part }}", path: eval/recordings }
+
+  save:
+    needs: ask
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { FASTEMBED_CACHE_PATH: "${{ github.workspace }}/.models" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/cache@v4
+        with: { path: .models, key: search-models-1 }
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with: { path: parts }
+      - name: Join the parts, and grade the answers
+        shell: bash
+        run: |
+          for file in parts/part-1/"$SPLIT"-*.jsonl; do
+            cat parts/part-*/"$(basename "$file")" | awk '!seen[$0]++' > eval/recordings/"$(basename "$file")"
+          done
+          rm -r parts
+          glassbox eval-answers --split "$SPLIT" --model "$MODEL" --replay --save | tee -a "$GITHUB_STEP_SUMMARY"
+        env: { MODEL: "${{ inputs.model }}", SPLIT: "${{ inputs.split }}" }
+      - if: inputs.commit
+        env: { SPLIT: "${{ inputs.split }}", MODEL: "${{ inputs.model }}" }
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval
+          git commit -m "Record the replies of $MODEL to the $SPLIT questions"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

@@ -16,9 +16,12 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .checks import Source
 from .embed import Reranker
+from .links import follow
 from .llm import strict_schema
-from .rag import Source, build_sources
+from .profile import Profile
+from .rag import build_sources
 from .retrieve import RetrievalConfig, retrieve
 from .store import KnowledgeBase
 from .trace import Trace
@@ -90,6 +93,10 @@ def calculate(expression: str) -> float:
 # Tables ----------------------------------------------------------------------------------
 
 
+def _ends(values: list[str]) -> tuple[str, str]:
+    return min(values, key=float), max(values, key=float)
+
+
 class Tables:
     """CSV files as SQL tables that can be read and never changed."""
 
@@ -119,8 +126,19 @@ class Tables:
         self._db.execute(f"CREATE TABLE {table} ({columns})")
         self._db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * len(names))})", rows)
         self._db.commit()
-        example = ", ".join(f"{n}={v}" for n, v in zip(names, rows[0], strict=True))
-        self.schema.append(f"{table}({columns}), for example {example}")
+        about = [
+            f"{n} {self._values(sorted(set(column)), k)}"
+            for n, k, column in zip(names, kinds, zip(*rows, strict=True), strict=True)
+        ]
+        self.schema.append(f"{table}({columns}), {len(rows)} rows, where {'; '.join(about)}")
+
+    @staticmethod
+    def _values(values: list[str], kind: str) -> str:
+        """What a column holds. A model that knows this doesn't have to guess a filter."""
+        if kind == "TEXT" and len(values) <= 12:
+            return "is " + ", ".join(repr(v) for v in values)
+        low, high = (values[0], values[-1]) if kind == "TEXT" else _ends(values)
+        return f"runs from {low} to {high}"
 
     @staticmethod
     def _authorise(action: int, a: str | None, b: str | None, *_: Any) -> int:
@@ -150,8 +168,8 @@ class Tables:
         lines += [
             " | ".join("" if v is None else str(v) for v in row) for row in rows[: self.MAX_ROWS]
         ]
-        if not rows:
-            lines.append("(no rows)")
+        if not rows or all(v is None for v in rows[0]):
+            lines[1:] = [f"(nothing matches. Tables: {' | '.join(self.schema)})"]
         if len(rows) > self.MAX_ROWS:
             lines.append(f"(only the first {self.MAX_ROWS} rows)")
         return "\n".join(lines)
@@ -184,12 +202,18 @@ class Evidence:
 
 
 class Toolbox:
-    def __init__(self, base: KnowledgeBase, reranker: Reranker | None, tables: Tables):
+    def __init__(
+        self,
+        base: KnowledgeBase,
+        reranker: Reranker | None,
+        tables: Tables,
+        profile: Profile | None = None,
+    ):
         self.base, self.reranker, self.tables = base, reranker, tables
+        self.profile = profile or Profile()
         self._tools: dict[str, tuple[str, type[BaseModel], Callable[..., str]]] = {
             "search_documents": (
-                "Search the station handbook: rules, people, buildings, vehicles, procedures and "
-                "incidents. Returns numbered sources.",
+                f"Search {self.profile.name}. Returns numbered sources.",
                 SearchArgs,
                 self._search,
             ),
@@ -197,16 +221,22 @@ class Toolbox:
         }
         if tables.schema:
             self._tools["query_data"] = (
-                "Run a read-only SQL query on the station's records. Tables: "
-                + " | ".join(tables.schema),
+                "Run a read-only SQL query on the records. Tables: " + " | ".join(tables.schema),
                 QueryArgs,
                 self._query,
             )
 
     @property
     def definitions(self) -> list[dict[str, Any]]:
+        documents = self.base.snapshot.documents.values()
+        titles = [d.title for d in documents if not d.superseded]
+        covers = f" It covers: {', '.join(titles)}." if len(titles) <= 30 else ""
         return [
-            {"name": name, "description": about, "parameters": strict_schema(shape)}
+            {
+                "name": name,
+                "description": about + (covers if name == "search_documents" else ""),
+                "parameters": strict_schema(shape),
+            }
             for name, (about, shape, _) in self._tools.items()
         ]
 
@@ -230,8 +260,11 @@ class Toolbox:
         hits = retrieve(query, base, self.base.embedder, self.reranker, config, trace)
         if self.reranker:
             hits = [h for h in hits if h.score >= -8] or hits[:1]
+        with trace.span("follow links") as span:
+            links = follow(query, hits, base.entries, self.reranker, 2)
+            span.set(links=[k.as_dict() for k in links])
         lines = []
-        for source in build_sources(hits, base, True, 700):
+        for source in build_sources(hits, base, True, 700, links):
             place = (source.doc_id, source.heading, source.text)
             known = next(
                 (s for s in evidence.sources if (s.doc_id, s.heading, s.text) == place), None

@@ -46,7 +46,12 @@ class ScriptedLLM:
 def says(text: str, quote: str = "", *sources: int, answered: bool = True) -> str:
     """An answer in the shape the pipeline asks for."""
     return json.dumps(
-        {"quote": quote, "answered": answered, "answer": text, "sources": sources or [1]}
+        {
+            "1_quote": quote,
+            "2_answered": answered,
+            "3_answer": text,
+            "4_sources": sources or [1],
+        }
     )
 
 

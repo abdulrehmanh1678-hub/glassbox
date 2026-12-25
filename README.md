@@ -51,11 +51,18 @@ flowchart TD
   C -- yes --> A[Answer]
   C -- no --> K[Keyword search] & V[Vector search]
   K & V --> F[Fuse rankings] --> R[Rerank] --> E{Relevant<br>enough?}
-  E -- no --> W[Rewrite the query,<br>search once more] --> P
-  E -- yes --> P[Build prompt] --> G[Model writes a quote,<br>then the answer] --> X[Checks in code] --> A
+  E -- no --> W[Rewrite the query,<br>search once more] --> L
+  E -- yes --> L[Follow names to<br>where they are explained] --> P[Build prompt]
+  P --> G[Model writes a quote,<br>then the answer] --> X{Checks<br>in code}
+  X -- "a name was asked for,<br>and there is none" --> G
+  X --> A
 ```
 
-The model must first copy the line that answers the question, then say whether it answers it, and only then write. On the practice questions that raised qwen2.5:3b from 15 to 18 right out of 20. Asked to decide first, it said "not in the sources" too often.
+**Following names.** "Who leads the fire team, by name?" needs two documents. One says that the head mechanic leads it, the other that Bram Okafor is the head mechanic, and the second shares no word with the question. So table rows, headings and sentences like "X is the Y" become entries in an index of names. When a passage uses one of those names, the passage and the entry are scored together against the question, and the pairs that answer it better than the passage alone go to the model side by side.
+
+**Quote first.** The model must first copy the line that answers the question, then say whether it answers it, and only then write. The fields are numbered (`1_quote`, `2_answered`, `3_answer`) for a reason: some models in Ollama fill in a form in alphabetical order, whatever order you ask for. On version 0.40.26 `qwen3:4b-instruct` did, while `qwen2.5:3b` and `llama3.2:3b` kept the order. Without the numbers, "answer" would come before "quote", and the model would answer before it has looked.
+
+**A second look.** Code compares the answer with the question. If a name, a number or a year was asked for and the answer has none, the model is told so and tries once more.
 
 In agent mode the model chooses between searching, SQL on the station's records, and a calculator. Here it guessed `200 * 7`. The code refused, because no source had mentioned 200, so it looked the number up.
 
@@ -69,7 +76,9 @@ In agent mode the model chooses between searching, SQL on the station's records,
 | BM25 and an HNSW vector index from scratch | [index.py](src/glassbox/index.py) |
 | Embeddings and cross-encoder reranking | [embed.py](src/glassbox/embed.py) |
 | Rank fusion, diversity (MMR), multi-query, HyDE | [retrieve.py](src/glassbox/retrieve.py) |
-| The RAG pipeline: structured output, citations, checks, corrective retry | [rag.py](src/glassbox/rag.py) |
+| Following names from one document to another | [links.py](src/glassbox/links.py) |
+| The RAG pipeline: structured output, corrective retry, second look, odds of each word | [rag.py](src/glassbox/rag.py) |
+| Checks without a model: quotes, citations, numbers, was the question answered | [checks.py](src/glassbox/checks.py) |
 | Semantic cache | [cache.py](src/glassbox/cache.py) |
 | Conversation memory: follow-up questions and rolling summaries | [memory.py](src/glassbox/memory.py) |
 | Prompt injection screening, hiding personal data, link cleaning | [guard.py](src/glassbox/guard.py) |
@@ -82,6 +91,7 @@ In agent mode the model chooses between searching, SQL on the station's records,
 | Transformer: RoPE, RMSNorm, SwiGLU, KV cache | [lm/model.py](src/glassbox/lm/model.py) |
 | Pretraining and LoRA fine-tuning | [lm/train.py](src/glassbox/lm/train.py), [lm/lora.py](src/glassbox/lm/lora.py) |
 | Int8 quantization, inference in plain NumPy, sampling | [lm/infer.py](src/glassbox/lm/infer.py) |
+| The same model in plain JavaScript | [static/tiny.js](src/glassbox/static/tiny.js) |
 
 Multi-query, HyDE and MMR are built and tested but off by default, because the practice questions didn't need them.
 
@@ -174,13 +184,35 @@ On Windows the command is `...\\.venv\\Scripts\\glassbox.exe`.
 
 ## Your own documents
 
-Point it at a folder of Markdown, text, HTML or PDF files, with any CSV tables in a `data` folder inside it:
+Point it at a folder of Word, PDF, Markdown, HTML or text files. Subfolders count too. CSV tables go in a `data` folder inside it, and the agent can query them.
 
 ```bash
 glassbox serve --corpus path/to/folder
 ```
 
-The prompts and the start page talk about a research station, so change those too (`rag.py`, `agent.py`, `static/`). The relevance limit was set for this handbook. `glassbox tune` shows the scores to choose a new one from.
+Say what they are about in a `glassbox.toml` in that folder. The prompts and the start page use it, so there is no code to change:
+
+```toml
+title = "Ask the choir"
+intro = "Rehearsals, concerts and who has the keys."
+name = "the notes of a choir"   # finishes "You answer questions from excerpts of ..."
+
+[[starters]]
+question = "When do we rehearse?"
+```
+
+The limit for "nothing relevant was found" suits the handbook here. `glassbox tune` shows the scores, and `min_score` in the same file changes it.
+
+## The page without a server
+
+`glassbox demo` writes a static site that plays back recorded answers with all their steps, including the wrong ones. The Model lab still runs for real, because the small transformer is written out in JavaScript as well, and a test checks that both versions give the same numbers.
+
+```bash
+glassbox demo --out dist/demo
+python -m http.server --directory dist/demo
+```
+
+CI builds it on every push, opens it in a browser on a desktop and a phone, and puts it online if GitHub Pages is switched on.
 
 ## Limits
 
@@ -195,5 +227,7 @@ pip install -e ".[dev]"
 pytest -n auto
 ruff check . && mypy
 ```
+
+A changed prompt needs new recordings, or the evaluation in CI fails. `glassbox eval-answers --split test --save` makes them on your computer. The **Record** workflow makes them on GitHub's.
 
 [MIT licence](LICENSE)

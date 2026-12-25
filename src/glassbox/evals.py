@@ -1,7 +1,7 @@
 """Evals: measure retrieval without a model, and answers with one.
 
 Grading is done by code wherever a fact can be matched. Questions are split in two: settings
-are chosen on `dev`, and results are reported on `test`.
+are chosen on `practice`, and results are reported on `test`.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .checks import without_citations
 from .embed import Embedder, Reranker
 from .rag import Answer
 from .retrieve import RetrievalConfig, retrieve
@@ -109,10 +110,9 @@ def grade(question: Question, answer: Answer) -> str:
         return "abstained" if question.answerable else "right"
     if not question.answerable:
         return "wrong"
-    good = all(_found(m, answer.text) for m in question.must)
-    return (
-        "right" if good and not any(_found(m, answer.text) for m in question.must_not) else "wrong"
-    )
+    said = without_citations(answer.text)  # the 3 in "[3]" is not an answer
+    good = all(_found(m, said) for m in question.must)
+    return "right" if good and not any(_found(m, said) for m in question.must_not) else "wrong"
 
 
 @dataclass
@@ -140,6 +140,20 @@ class Report:
         return "\n".join(lines)
 
 
+def result_row(q: Question, answer: Answer) -> dict[str, Any]:
+    return {
+        "id": q.id,
+        "kind": q.kind,
+        "question": q.question,
+        "expected": "; ".join(m.replace("|", " or ") for m in q.must),
+        "answer": answer.text,
+        "grade": grade(q, answer),
+        "status": answer.status,
+        "verified": answer.check.ok,
+        "doubt": min((p for _, p, _ in answer.words), default=1.0),
+    }
+
+
 def eval_answers(
     questions: Iterable[Question],
     ask: Callable[[str], Answer],
@@ -147,19 +161,7 @@ def eval_answers(
 ) -> Report:
     report = Report()
     for q in questions:
-        answer = ask(q.question)
-        row = {
-            "id": q.id,
-            "kind": q.kind,
-            "question": q.question,
-            "answer": answer.text,
-            "grade": grade(q, answer),
-            "verified": answer.check.ok,
-            "status": answer.status,
-            "cites_right_document": any(
-                s.doc_id in q.docs for s in answer.sources if s.number in answer.check.cited
-            ),
-        }
+        row = result_row(q, ask(q.question))
         report.rows.append(row)
-        progress(f"{row['grade']:9} {q.id} {q.question}  ->  {answer.text[:110]!r}")
+        progress(f"{row['grade']:9} {q.id} {q.question}  ->  {row['answer'][:110]!r}")
     return report

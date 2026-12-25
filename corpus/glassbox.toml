@@ -1,0 +1,33 @@
+# What these documents are about. Copy this file to your own folder and change it.
+title = "Ask the Skarn Station handbook"
+intro = "The station is invented, so no model can know the answers by heart. Every step between your question and the answer shows up beside it."
+# Finishes sentences in the prompts, such as "You answer questions from excerpts of ...".
+name = "the handbook of a research station"
+# Passages that score lower than this are left out. `glassbox tune` shows the scores.
+min_score = -9.5
+
+[[starters]]
+question = "Who leads the fire team, by name?"
+why = "two documents, one answer"
+
+[[starters]]
+question = "How much spare fuel must a field party carry?"
+why = "two policies, one current"
+
+[[starters]]
+question = "My toes went white and numb outside. What should I do with them?"
+why = "different words"
+
+[[starters]]
+question = "What is the name of the supply ship?"
+why = "not in the handbook"
+
+[[starters]]
+question = "How many litres of fuel were used in total in August 2025?"
+mode = "agent"
+why = "SQL"
+
+[[starters]]
+question = "How many litres of water can the melter make in a week?"
+mode = "agent"
+why = "search and arithmetic"
