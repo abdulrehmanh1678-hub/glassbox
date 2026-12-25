@@ -1,7 +1,7 @@
 """Evals: measure retrieval without a model, and answers with one.
 
 Grading is done by code wherever a fact can be matched. Questions are split in two: settings
-are chosen on `dev`, and results are reported on `test`.
+are chosen on `practice`, and results are reported on `test`.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .checks import says_not_there, without_citations
 from .embed import Embedder, Reranker
+from .links import follow
 from .rag import Answer
 from .retrieve import RetrievalConfig, retrieve
 from .store import Snapshot
@@ -70,6 +72,7 @@ def eval_retrieval(
     embedder: Embedder,
     reranker: Reranker | None,
     config: RetrievalConfig,
+    links: int = 0,
 ) -> dict[str, float]:
     totals: dict[str, float] = defaultdict(float)
     count = 0
@@ -79,7 +82,10 @@ def eval_retrieval(
         hits = retrieve(q.question, base, embedder, reranker, config, Trace("eval", q.id))
         result = ranking_metrics([h.chunk.doc_id for h in hits], set(q.docs), config.top_k)
         # Finding the right document isn't enough: is the fact in the text that was found?
-        text = "\n".join(h.chunk.indexed_text for h in hits)
+        found = [h.chunk.indexed_text for h in hits]
+        if links:
+            found += [k.entry.text for k in follow(q.question, hits, base.entries, reranker, links)]
+        text = "\n".join(found)
         result["fact"] = float(all(_found(m, text) for m in q.must))
         for name, value in result.items():
             totals[name] += value
@@ -105,14 +111,13 @@ def grade(question: Question, answer: Answer) -> str:
     """right, wrong, abstained or error. Declining an unanswerable question is right."""
     if answer.status == "error":
         return "error"
-    if answer.status == "unknown":
+    if answer.status == "unknown" or says_not_there(answer.text):
         return "abstained" if question.answerable else "right"
     if not question.answerable:
         return "wrong"
-    good = all(_found(m, answer.text) for m in question.must)
-    return (
-        "right" if good and not any(_found(m, answer.text) for m in question.must_not) else "wrong"
-    )
+    said = without_citations(answer.text)  # the 3 in "[3]" is not an answer
+    good = all(_found(m, said) for m in question.must)
+    return "right" if good and not any(_found(m, said) for m in question.must_not) else "wrong"
 
 
 @dataclass
@@ -140,26 +145,28 @@ class Report:
         return "\n".join(lines)
 
 
+def result_row(q: Question, answer: Answer) -> dict[str, Any]:
+    return {
+        "id": q.id,
+        "kind": q.kind,
+        "question": q.question,
+        "expected": "; ".join(m.replace("|", " or ") for m in q.must),
+        "answer": answer.text,
+        "grade": grade(q, answer),
+        "status": answer.status,
+        "verified": answer.check.ok,
+        "doubt": min((p for _, p, _ in answer.words), default=1.0),
+    }
+
+
 def eval_answers(
     questions: Iterable[Question],
     ask: Callable[[str], Answer],
-    progress: Callable[[str], None] = lambda _: None,
+    progress: Callable[[dict[str, Any], Answer], None] = lambda _row, _answer: None,
 ) -> Report:
     report = Report()
     for q in questions:
         answer = ask(q.question)
-        row = {
-            "id": q.id,
-            "kind": q.kind,
-            "question": q.question,
-            "answer": answer.text,
-            "grade": grade(q, answer),
-            "verified": answer.check.ok,
-            "status": answer.status,
-            "cites_right_document": any(
-                s.doc_id in q.docs for s in answer.sources if s.number in answer.check.cited
-            ),
-        }
-        report.rows.append(row)
-        progress(f"{row['grade']:9} {q.id} {q.question}  ->  {answer.text[:110]!r}")
+        report.rows.append(result_row(q, answer))
+        progress(report.rows[-1], answer)
     return report

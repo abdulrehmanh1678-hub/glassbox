@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+import zipfile
 from collections.abc import Callable, Sequence
 from html.parser import HTMLParser
 from pathlib import Path
+from xml.etree import ElementTree
 
 import numpy as np
 
@@ -14,7 +16,7 @@ from .guard import screen
 from .text import estimate_tokens, sentences
 from .types import Chunk, Document, Section
 
-SUPPORTED = {".md", ".txt", ".html", ".htm", ".pdf"}
+SUPPORTED = {".md", ".txt", ".html", ".htm", ".pdf", ".docx"}
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*$")
 
 
@@ -99,8 +101,36 @@ class _HtmlToMarkdown(HTMLParser):
             self.out.append(re.sub(r"\s+", " ", data))
 
 
-def load_file(path: Path) -> Document:
+def _docx_to_markdown(path: Path) -> str:
+    """Headings, paragraphs and tables of a Word file. It is a zip with the text in one XML."""
+    word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+    def text(node: ElementTree.Element) -> str:
+        return "".join(t.text or "" for t in node.iter(f"{word}t")).strip()
+
+    def style(paragraph: ElementTree.Element) -> str:
+        found = paragraph.find(f"{word}pPr/{word}pStyle")
+        return found.get(f"{word}val", "") if found is not None else ""
+
+    with zipfile.ZipFile(path) as file:
+        body = ElementTree.fromstring(file.read("word/document.xml"))[0]
+    out = []
+    for node in body:
+        if node.tag == f"{word}p" and text(node):
+            level = re.fullmatch(r"Heading([1-6])|(Title)", style(node))
+            out.append(("#" * int(level[1] or 1) + " " if level else "") + text(node))
+        elif node.tag == f"{word}tbl":
+            rows = [
+                "| " + " | ".join(text(c).replace("|", "/") for c in row.iter(f"{word}tc")) + " |"
+                for row in node.iter(f"{word}tr")
+            ]
+            out.append("\n".join([rows[0], "|" + "---|" * (rows[0].count("|") - 1), *rows[1:]]))
+    return "\n\n".join(out)
+
+
+def load_file(path: Path, name: str = "") -> Document:
     """Read one file into sections. The file name is the document's id."""
+    name = name or path.name
     suffix = path.suffix.lower()
     if suffix not in SUPPORTED:
         raise ValueError(f"unsupported file type: {path.name}")
@@ -114,9 +144,12 @@ def load_file(path: Path) -> Document:
             for i, text in enumerate(pages, 1)
             if text.strip()
         ]
-        return Document(path.name, title, tuple(sections))
+        return Document(name, title, tuple(sections))
 
-    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    if suffix == ".docx":
+        text = _docx_to_markdown(path)
+    else:
+        text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     meta: dict[str, str] = {}
     if suffix in {".html", ".htm"}:
         parser = _HtmlToMarkdown()
@@ -127,7 +160,7 @@ def load_file(path: Path) -> Document:
         meta, text = _front_matter(text)
     first = re.search(r"^# +(.+?)\s*#*$", text, re.MULTILINE)
     title = meta.get("title") or (first[1] if first else path.stem.replace("-", " ").capitalize())
-    return Document(path.name, title, tuple(_markdown_sections(text, title)), meta)
+    return Document(name, title, tuple(_markdown_sections(text, title)), meta)
 
 
 # Chunking --------------------------------------------------------------------------------

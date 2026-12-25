@@ -19,7 +19,8 @@ from .llm import LLM, Cassette
 from .rag import Answer, RagConfig, RagPipeline
 from .retrieve import RetrievalConfig
 
-RECORDINGS = Path("eval/recordings")
+RECORDINGS, RESULTS = Path("eval/recordings"), Path("eval/results")
+SPLITS = ["practice", "test", "practice-agent", "test-agent"]
 
 
 def settings_from(args: argparse.Namespace) -> Settings:
@@ -83,12 +84,14 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     return 0
 
 
-ABLATIONS: dict[str, RetrievalConfig] = {
-    "Keywords only": RetrievalConfig(vectors=False, rerank=False),
-    "Vectors only": RetrievalConfig(keywords=False, rerank=False),
-    "Both, fused": RetrievalConfig(rerank=False),
-    "Both, fused, reranked": RetrievalConfig(),
-    "The same, old policies included": RetrievalConfig(skip_superseded=False),
+# How to search, and how many names to follow.
+ABLATIONS: dict[str, tuple[RetrievalConfig, int]] = {
+    "Keywords only": (RetrievalConfig(vectors=False, rerank=False), 0),
+    "Vectors only": (RetrievalConfig(keywords=False, rerank=False), 0),
+    "Both, fused": (RetrievalConfig(rerank=False), 0),
+    "Both, fused, reranked": (RetrievalConfig(), 0),
+    "The same, old policies included": (RetrievalConfig(skip_superseded=False), 0),
+    "Reranked, following names": (RetrievalConfig(), RagConfig.links),
 }
 
 
@@ -96,53 +99,74 @@ def cmd_eval_retrieval(args: argparse.Namespace) -> int:
     box = open_box(args)
     questions = load_questions(args.questions, args.split)
     print("| Search | Recall@k | MRR | nDCG | Fact in the text |\n|---|---|---|---|---|")
-    results = {}
-    for name, config in ABLATIONS.items():
+    for name, (config, links) in ABLATIONS.items():
         r = eval_retrieval(
-            questions, box.base.snapshot, box.base.embedder, box.rag.reranker, config
+            questions, box.base.snapshot, box.base.embedder, box.rag.reranker, config, links
         )
-        results[name] = r
         print(
             f"| {name} | {r['recall']:.2f} | {r['mrr']:.2f} | {r['ndcg']:.2f} | {r['fact']:.0%} |"
         )
-    if args.min_fact and results["Both, fused, reranked"]["fact"] < args.min_fact:
+    if args.min_fact and r["fact"] < args.min_fact:
         print(f"Below the limit of {args.min_fact:.0%}", file=sys.stderr)
         return 1
     return 0
 
 
-def eval_llm(args: argparse.Namespace, suite: str) -> LLM:
+def eval_llm(args: argparse.Namespace, split: str) -> LLM:
     """A live model that records its replies, or the recording alone."""
     live = make_llm(settings_from(args))
-    path = RECORDINGS / f"{suite}-{live.name.replace(':', '-')}.jsonl"
+    path = RECORDINGS / f"{split}-{file_name(live)}.jsonl"
     return Cassette(path, None if args.replay else live, live.name)
 
 
+def file_name(llm: LLM) -> str:
+    return llm.name.replace(":", "-").replace("/", "-")
+
+
 def cmd_eval_answers(args: argparse.Namespace) -> int:
-    agent = args.agent or args.split.startswith("agent")
-    suite = "agent" if agent else "answers"
-    llm = eval_llm(args, suite)
+    agent = args.agent or args.split.endswith("agent")
+    llm = eval_llm(args, args.split)
     box = open_box(args, llm)
     box.rag.cache = box.rag.memory = None
     questions: list[Question] = load_questions(args.questions, args.split)
     if args.kind:
         questions = [q for q in questions if q.kind == args.kind]
-    if args.limit:
-        questions = questions[: args.limit]
+    if args.part:
+        part, parts = map(int, args.part.split("/"))
+        questions = questions[part - 1 :: parts]
     ask: Any = box.agent.ask if agent else box.rag.ask
     if args.no_retrieval:
-        ask = closed_book(llm)
+        ask = closed_book(llm, box.profile.name)
     began = time.perf_counter()
-    report = eval_answers(questions, ask, lambda line: print(line, file=sys.stderr, flush=True))
+
+    def show(row: dict[str, Any], answer: Answer) -> None:
+        line = f"{row['grade']:9} {row['id']} {row['question']}  ->  {row['answer'][:110]!r}"
+        print(line, file=sys.stderr, flush=True)
+        if args.trace and row["grade"] != "right":
+            print_steps(box, answer.trace_id)
+
+    report = eval_answers(questions, ask, show)
     print(report.table())
     print_checks(report)
     print(f"\n{llm.name}, {len(questions)} questions, {time.perf_counter() - began:.0f} s")
     if args.save:
-        args.save.write_text(
-            json.dumps(report.rows, indent=1, ensure_ascii=False), encoding="utf-8"
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        mode = "agent" if agent else "rag"
+        saved = {"split": args.split, "mode": mode, "model": llm.name, "rows": report.rows}
+        (RESULTS / f"{args.split}-{file_name(llm)}.json").write_text(
+            json.dumps(saved, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
         )
     right, total = report.rate()
     return 1 if args.min_right and right / total < args.min_right else 0
+
+
+def print_steps(box: Glassbox, trace_id: str) -> None:
+    """What the model wrote and what the tools gave, one line each."""
+    trace = box.traces.get(trace_id)
+    for span in trace["spans"] if trace else []:
+        said = span["attrs"].get("reply") or span["attrs"].get("result")
+        if isinstance(said, str):
+            print(f"    {span['name']}: {' '.join(said.split())[:400]}", file=sys.stderr)
 
 
 def print_checks(report: Report) -> None:
@@ -154,7 +178,7 @@ def print_checks(report: Report) -> None:
             print(f"\nAnswers {label}: {len(group)}, of which right: {right}")
 
 
-def closed_book(llm: LLM) -> Any:
+def closed_book(llm: LLM, name: str) -> Any:
     """The same model without any documents: the baseline that RAG has to beat."""
     from .llm import drain
     from .rag import UNKNOWN
@@ -162,7 +186,7 @@ def closed_book(llm: LLM) -> Any:
 
     def ask(question: str) -> Answer:
         prompt = (
-            "This is about Skarn Station, a research base in Antarctica. Answer in one sentence. "
+            f"This is about {name}. Answer in one sentence. "
             f"If you don't know, reply with exactly: I DON'T KNOW\n\n{question}"
         )
         text = drain(llm.stream([Message("user", prompt)], max_tokens=100)).text.strip()
@@ -172,12 +196,29 @@ def closed_book(llm: LLM) -> Any:
     return ask
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Build a copy of the page that plays back recorded answers and needs no server."""
+    from .demo import build
+
+    name = make_llm(settings_from(args)).name
+    replies = Cassette(Path("-"), name=name)
+    for split in SPLITS:
+        path = RECORDINGS / f"{split}-{file_name(replies)}.jsonl"
+        if path.exists():
+            replies.read(path)
+    box = open_box(args, replies)
+    box.rag.cache = box.rag.memory = None
+    tests = {s: load_questions(args.questions, s) for s in ("test", "test-agent")}
+    print(f"{build(box, tests, args.out)} recorded questions in {args.out}")
+    return 0
+
+
 def cmd_tune(args: argparse.Namespace) -> int:
     """Show how the relevance threshold splits answerable questions from the others."""
     box = open_box(args)
     rows = []
-    for q in load_questions(args.questions, "dev"):
-        pipeline = RagPipeline(box.base, box.llm, box.rag.reranker, RagConfig(retry=False))
+    for q in load_questions(args.questions, "practice"):
+        pipeline = RagPipeline(box.base, box.llm, box.rag.reranker)
         from .trace import Trace
 
         hits = pipeline._retrieve(q.question, box.base.snapshot, Trace("tune", q.id))
@@ -246,22 +287,25 @@ def main(argv: list[str] | None = None) -> int:
     retrieval = command(
         "eval-retrieval", cmd_eval_retrieval, "Measure search. Needs no language model"
     )
-    retrieval.add_argument("--split", default="test", choices=["dev", "test"])
+    retrieval.add_argument("--split", default="test", choices=["practice", "test"])
     retrieval.add_argument("--min-fact", type=float, default=0)
     answers = command("eval-answers", cmd_eval_answers, "Measure answers")
-    answers.add_argument("--split", default="test", choices=["dev", "test", "agent-dev", "agent"])
+    answers.add_argument("--split", default="test", choices=SPLITS)
     answers.add_argument("--replay", action="store_true", help="use recorded replies only")
     answers.add_argument(
         "--no-retrieval", action="store_true", help="the model alone, as a baseline"
     )
     answers.add_argument("--agent", action="store_true", help="answer with the agent")
+    answers.add_argument("--trace", action="store_true", help="show the steps of wrong answers")
     answers.add_argument("--kind", help="only this kind of question")
-    answers.add_argument("--limit", type=int, default=0)
+    answers.add_argument("--part", help="only a share of the questions, such as 1/4")
     answers.add_argument(
         "--min-right", type=float, default=0, help="fail below this share, such as 0.7"
     )
-    answers.add_argument("--save", type=Path)
-    command("tune", cmd_tune, "Show relevance scores for the dev questions")
+    answers.add_argument("--save", action="store_true", help=f"write the results to {RESULTS}")
+    demo = command("demo", cmd_demo, "Build the page with recorded answers, as a static site")
+    demo.add_argument("--out", type=Path, default=Path("dist/demo"))
+    command("tune", cmd_tune, "Show relevance scores for the practice questions")
     bench = command("bench", cmd_bench, "Compare HNSW with exact search")
     bench.add_argument("--size", type=int, default=5000)
     bench.add_argument("--dim", type=int, default=64)

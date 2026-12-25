@@ -8,15 +8,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import time
 from collections.abc import Generator, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from . import guard
 from .trace import Trace
-from .types import Completion, Message, ToolCall
+from .types import Completion, Message, Piece, ToolCall
 
 Stream = Generator[str, None, Completion]
 Tool = dict[str, Any]  # name, description, parameters (JSON schema)
@@ -40,6 +44,18 @@ class LLM(Protocol):
     ) -> Stream: ...
 
 
+def _piece(token: dict[str, Any]) -> Piece:
+    """One entry of Ollama's `logprobs`. Near certainties don't need their alternatives."""
+
+    def chance(entry: dict[str, Any]) -> float:
+        return round(math.exp(entry["logprob"]), 3)
+
+    top = token.get("top_logprobs", [])
+    others = [(t["token"], chance(t)) for t in top if t["token"] != token["token"]]
+    p = chance(token)
+    return Piece(token["token"], p, tuple(o for o in others if p < 0.9 and o[1] >= 0.01))
+
+
 def drain(stream: Stream) -> Completion:
     """Run a stream to its end and return the completion."""
     while True:
@@ -57,6 +73,10 @@ def traced(
     with trace.span(step, model=llm.name) as span:
         span.set(prompt=[{"role": m.role, "content": m.content} for m in messages])
         completion = yield from llm.stream(messages, **options)
+        if completion.sent:  # show what really left this machine
+            span.set(prompt=[{"role": m.role, "content": m.content} for m in completion.sent])
+        if completion.seconds:
+            span.set(recorded_ms=round(completion.seconds * 1000))
         span.set(
             reply=completion.text,
             tool_calls=[{"name": c.name, "arguments": c.arguments} for c in completion.tool_calls],
@@ -86,9 +106,53 @@ def structured[Model: BaseModel](
 
 def strict_schema(shape: type[BaseModel]) -> dict[str, Any]:
     schema = shape.model_json_schema()
+    schema.pop("description", None)  # the docstring is for people
     schema["additionalProperties"] = False
     schema["required"] = list(schema.get("properties", {}))
     return schema
+
+
+class Private:
+    """Keeps personal data on this machine when the model runs somewhere else.
+
+    It hides the data in every prompt and puts it back in the reply, so nothing that calls a
+    model has to remember to. A whole conversation goes through at once and in the same order,
+    so the same placeholder stands for the same thing each time.
+    """
+
+    hosted = True
+
+    def __init__(self, llm: LLM):
+        self._llm, self.name = llm, llm.name
+
+    def stream(self, messages: Sequence[Message], **options: Any) -> Stream:
+        redactor = guard.Redactor()
+        sent = [replace(m, content=redactor.hide(m.content)) for m in messages]
+        stream, held = self._llm.stream(sent, **options), ""
+        while True:
+            try:
+                held += next(stream)
+            except StopIteration as stop:
+                done: Completion = stop.value
+                break
+            # A placeholder can arrive in pieces. Hold back whatever could be the start of one.
+            cut = held.rfind("[")
+            cut = len(held) if cut < 0 or "]" in held[cut:] else cut
+            if cut:
+                yield redactor.restore(held[:cut])
+                held = held[cut:]
+        if held:
+            yield redactor.restore(held)
+        calls = [
+            replace(c, arguments=json.loads(redactor.restore(json.dumps(c.arguments))))
+            for c in done.tool_calls
+        ]
+        text = redactor.restore(done.text)
+        return replace(done, text=text, tool_calls=calls, sent=sent if redactor.found else None)
+
+
+def private(llm: LLM) -> LLM:
+    return Private(llm) if llm.hosted and not isinstance(llm, Private) else llm
 
 
 class Ollama:
@@ -113,6 +177,8 @@ class Ollama:
             "model": self.name,
             "messages": [self._message(m) for m in messages],
             "stream": True,
+            "logprobs": True,
+            "top_logprobs": 4,
             "keep_alive": "10m",
             "options": {
                 "temperature": 0,
@@ -127,8 +193,11 @@ class Ollama:
             body["tools"] = [{"type": "function", "function": t} for t in tools]
         text = ""
         calls: list[ToolCall] = []
+        odds: list[Piece] = []
         try:
             with self._http.stream("POST", "/api/chat", json=body) as response:
+                if response.status_code == 404:
+                    raise LLMError(f"Ollama has no {self.name} yet. Run `ollama pull {self.name}`.")
                 if response.status_code != 200:
                     response.read()
                     raise LLMError(f"Ollama said: {response.json().get('error', response.text)}")
@@ -146,6 +215,7 @@ class Ollama:
                                 function.get("arguments") or {},
                             )
                         )
+                    odds += map(_piece, event.get("logprobs") or [])
                     if piece := message.get("content"):
                         text += piece
                         yield piece
@@ -164,6 +234,7 @@ class Ollama:
                             event.get("eval_count", 0),
                             stop,
                             self.name,
+                            odds=odds,
                         )
         except httpx.ConnectError as error:
             raise LLMError("Can't reach Ollama. Start it, or run `ollama serve`.") from error
@@ -321,9 +392,12 @@ class Cassette:
         self.name = llm.name if llm else name
         self.replies: dict[str, dict[str, Any]] = {}
         if path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
-                entry = json.loads(line)
-                self.replies[entry["key"]] = entry
+            self.read(path)
+
+    def read(self, path: Path) -> None:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            entry = json.loads(line)
+            self.replies[entry["key"]] = entry
 
     def stream(
         self,
@@ -345,6 +419,7 @@ class Cassette:
         if entry is None:
             if self._llm is None:
                 raise LLMError("No recording for this prompt. Record again with a live model.")
+            began = time.perf_counter()
             done = drain(
                 self._llm.stream(messages, tools=tools, schema=schema, max_tokens=max_tokens)
             )
@@ -355,6 +430,8 @@ class Cassette:
                 "input": done.input_tokens,
                 "output": done.output_tokens,
                 "calls": [[c.id, c.name, c.arguments] for c in done.tool_calls],
+                "odds": [[o.text, o.p, *([o.others] if o.others else [])] for o in done.odds],
+                "seconds": round(time.perf_counter() - began, 2),
             }
             self.replies[key] = entry
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -368,4 +445,9 @@ class Cassette:
             entry["output"],
             entry["stop"],
             self.name,
+            odds=[
+                Piece(text, p, tuple((t, q) for t, q in (others[0] if others else ())))
+                for text, p, *others in entry.get("odds", [])
+            ],
+            seconds=entry.get("seconds", 0.0),
         )

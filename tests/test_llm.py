@@ -4,12 +4,26 @@ import json
 
 import httpx
 import pytest
-from conftest import ScriptedLLM
+from conftest import ScriptedLLM, call, says
 from pydantic import BaseModel
 
-from glassbox.llm import Cassette, Claude, LLMError, Ollama, drain, structured
+from glassbox.agent import Step
+from glassbox.embed import HashEmbedder, OverlapReranker
+from glassbox.llm import (
+    Cassette,
+    Claude,
+    LLMError,
+    Ollama,
+    Private,
+    drain,
+    private,
+    strict_schema,
+    structured,
+)
+from glassbox.rag import Draft, RagPipeline
+from glassbox.store import KnowledgeBase
 from glassbox.trace import Trace
-from glassbox.types import Message, ToolCall
+from glassbox.types import Completion, Message, ToolCall
 
 TOOL = {"name": "add", "description": "Adds", "parameters": {"type": "object", "properties": {}}}
 
@@ -70,7 +84,7 @@ def test_ollama_tool_calls():
 @pytest.mark.parametrize(
     ("llm", "message"),
     [
-        (ollama({"error": "model 'm' not found"}, status=404), "not found"),
+        (ollama({"error": "model 'm' not found"}, status=404), "Run `ollama pull m`"),
         (ollama({"message": {"content": "a"}}), "closed the stream early"),
         (ollama({"error": "out of memory"}), "out of memory"),
         (Ollama("m", "http://127.0.0.1:9"), "Can't reach Ollama"),
@@ -220,3 +234,46 @@ def test_structured_replies_are_validated():
     assert structured(trace, "s", llm, ask, Shape) is None
     assert structured(trace, "s", llm, ask, Shape) is None
     assert llm.options[0]["schema"]["additionalProperties"] is False
+
+
+def test_fields_are_written_in_the_order_the_prompt_asks_for():
+    # Newer versions of Ollama sort the fields of a reply by name, so the names have to sort
+    # into the order that makes the model think before it answers.
+    for shape in (Draft, Step):
+        names = strict_schema(shape)["required"]
+        assert names == sorted(names) and names[0][0] == "1"
+
+
+def test_personal_data_is_put_back_even_when_its_placeholder_arrives_in_pieces():
+    class InPieces(ScriptedLLM):
+        def stream(self, messages, **options):
+            self.seen.append(list(messages))
+            yield from ["Write to [EM", "AIL_", "1] or [see", " page 2]."]
+            tools = [call("search_documents", query="[EMAIL_1]")]
+            return Completion("Write to [EMAIL_1].", tools)
+
+    remote = InPieces(hosted=True)
+    llm = private(remote)
+    pieces, stream = [], llm.stream([Message("user", "Who is ann@example.com?")])
+    while True:
+        try:
+            pieces.append(next(stream))
+        except StopIteration as stop:
+            done = stop.value
+            break
+    assert "".join(pieces) == "Write to ann@example.com or [see page 2]."
+    assert done.text == "Write to ann@example.com."
+    assert done.tool_calls[0].arguments == {"query": "ann@example.com"}
+    assert "example.com" not in str(remote.seen) and done.sent[0].content == "Who is [EMAIL_1]?"
+    assert private(llm) is llm and private(ScriptedLLM()).__class__ is not Private
+
+
+def test_documents_are_hidden_from_a_hosted_model_too(tmp_path):
+    (tmp_path / "a.md").write_text("# Contact\nWrite to ann@example.com.", encoding="utf-8")
+    base = KnowledgeBase(tmp_path / "kb.db", HashEmbedder())
+    base.ingest(tmp_path)
+    llm = ScriptedLLM(says("[EMAIL_1]", "Write to [EMAIL_1]."), hosted=True)
+    answer = RagPipeline(base, llm, OverlapReranker()).ask("Who do I write to for contact?")
+    assert "ann@example.com" not in str(llm.seen)
+    assert answer.text.startswith("ann@example.com") and answer.check.quote_found
+    base.close()

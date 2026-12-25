@@ -4,7 +4,7 @@ import json
 import pytest
 from conftest import ScriptedLLM, call
 
-from glassbox.agent import Agent, invented_numbers
+from glassbox.agent import Agent, invented_numbers, needless_numbers
 from glassbox.embed import OverlapReranker
 from glassbox.tools import Evidence, Tables, Toolbox, ToolError, calculate
 from glassbox.trace import Trace
@@ -20,7 +20,7 @@ def native(llm, toolbox, **options):
 
 
 def step(action, text, facts="", missing="nothing"):
-    return json.dumps({"facts": facts, "missing": missing, "action": action, "input": text})
+    return json.dumps({"1_facts": facts, "2_missing": missing, "3_action": action, "4_input": text})
 
 
 def test_small_models_work_in_structured_steps(toolbox):
@@ -31,7 +31,7 @@ def test_small_models_work_in_structured_steps(toolbox):
     )
     answer = Agent(llm, toolbox).ask("How long do the tanks last?")
     assert answer.status == "answered" and answer.check.ok
-    choices = [o["schema"]["properties"]["action"]["enum"] for o in llm.options]
+    choices = [o["schema"]["properties"]["3_action"]["enum"] for o in llm.options]
     assert "answer" not in choices[0] and "answer" in choices[1]
     assert "Result of calculate:\n365" in llm.seen[2][-1].content
     assert "daily_log" in llm.seen[0][0].content
@@ -42,13 +42,13 @@ def test_an_answer_with_something_missing_is_sent_back_once(toolbox):
         step("search_documents", "doctor"),
         step("answer", "The doctor.", missing="the name of the doctor"),
         step("search_documents", "who is the doctor"),
-        step("answer", ""),
+        step("answer", "Nothing."),
         step("answer", "Farah Nasser [1].", missing="the name of the doctor"),
     )
     answer = Agent(llm, toolbox).ask("Who is the doctor, by name?")
     assert answer.text == "Farah Nasser [1]."
     assert "still missing: the name of the doctor" in llm.seen[2][-1].content
-    assert "answer" not in llm.options[2]["schema"]["properties"]["action"]["enum"]
+    assert "answer" not in llm.options[2]["schema"]["properties"]["3_action"]["enum"]
     assert "was empty" in llm.seen[4][-1].content
 
 
@@ -58,13 +58,43 @@ def test_a_rounded_result_needs_no_citation(toolbox):
     assert check.ok and check.from_tools == ["14.3"] and check.unsupported_numbers == []
 
 
+def test_an_answer_left_in_the_notes_is_used(toolbox):
+    for lost in ("none", "Who is the doctor?"):
+        reply = step("answer", lost, facts="The doctor is Farah Nasser.")
+        llm = ScriptedLLM(step("search_documents", "doctor"), reply, reply)
+        answer = Agent(llm, toolbox).ask("Who is the doctor?")
+        assert answer.text == "The doctor is Farah Nasser."
+
+
+def test_a_needless_conversion_is_questioned_once(toolbox):
+    odd = step("calculate", "410 / 28 * 60")
+    llm = ScriptedLLM(odd, odd, step("answer", "878.6 hours."))
+    Agent(llm, toolbox).ask("How many hours does it take at 28 km/h for 410 km?")
+    assert "Nothing so far mentions 60" in llm.seen[1][-1].content
+    assert "Result of calculate:\n878.571429" in llm.seen[2][-1].content
+
+
+@pytest.mark.parametrize(
+    "expression, question, needless",
+    [
+        ("45 * 17 / 24", "How many litres in a week?", ["24"]),
+        ("45 * 17 * 7", "How many litres in a week?", []),
+        ("90 / 60", "How many hours are 90 minutes?", []),
+        ("(45 + 17 + 17) / 3", "What is the average?", []),
+        ("75793 / 3", "What is the total?", ["3"]),
+    ],
+)
+def test_conversions_need_a_reason(expression, question, needless):
+    assert needless_numbers(expression, question, "45 litres, 17 people") == needless
+
+
 def test_calculating_with_invented_numbers_is_refused(toolbox):
     llm = ScriptedLLM(
         step("calculate", "200 * 7"), step("calculate", "7 * 24"), step("answer", "168 hours.")
     )
     Agent(llm, toolbox).ask("How many hours are in a week?")
     assert "No result so far contains 200" in llm.seen[1][-1].content
-    assert "answer" not in llm.options[1]["schema"]["properties"]["action"]["enum"]
+    assert "answer" not in llm.options[1]["schema"]["properties"]["3_action"]["enum"]
 
 
 @pytest.mark.parametrize(
@@ -89,7 +119,7 @@ def test_structured_steps_end_on_time(toolbox):
     )
     assert Agent(llm, toolbox, max_steps=3).ask("?").text == "It is 2."
     assert "already made this call" in llm.seen[2][-2].content
-    assert llm.options[-1]["schema"]["properties"]["action"]["enum"] == ["answer"]
+    assert llm.options[-1]["schema"]["properties"]["3_action"]["enum"] == ["answer"]
 
 
 def test_search_then_calculate_then_answer(toolbox):
@@ -197,8 +227,13 @@ def test_sql_answers_questions(corpus):
         tables.query("SELECT count(*) AS n FROM trips WHERE destination = 'Lindqvist Hut'")
         == "n\n3"
     )
-    assert "(no rows)" in tables.query("SELECT * FROM trips WHERE people > 99")
+    assert "nothing matches" in tables.query("SELECT * FROM trips WHERE people > 99")
     assert "only the first 50 rows" in tables.query("SELECT * FROM daily_log")
+    assert tables.query("SELECT vehicle FROM trips WHERE nights > 0").endswith(" rows)")
+    with pytest.raises(ToolError, match=r"wind_knots is in daily_log\."):
+        tables.query("SELECT max(wind_knots) FROM trips")
+    with pytest.raises(ToolError, match=r"No table has station\. Leave it out\."):
+        tables.query("SELECT * FROM trips WHERE station = 1")
 
 
 @pytest.mark.parametrize(
