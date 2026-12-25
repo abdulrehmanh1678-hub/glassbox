@@ -361,14 +361,24 @@ class RagPipeline:
             Message("user", objection),
         ]
         again, _ = yield from self._write("ask again", question, messages, sources, trace)
-        return again if again.status == "answered" and not again.check.missing else answer
+        if again.status == "answered":
+            return answer if self._lacking(again.check) else again
+        return again if again.status == "unknown" else answer  # it takes its answer back
 
     @staticmethod
-    def _doubt(answer: Answer, hits: list[Hit]) -> str:
-        """A reason to ask once more, in words for the model."""
-        if answer.check.missing:
-            missing = " or ".join(answer.check.missing)
-            return f"The question asks for {missing}. Your answer has none. Try again."
+    def _lacking(check: Check) -> str:
+        """What is wrong with an answer, in words for the model."""
+        if check.missing:
+            return f"The question asks for {' or '.join(check.missing)}. Your answer has none."
+        if check.unsupported_numbers:
+            numbers = " and ".join(check.unsupported_numbers)
+            return f"Your answer says {numbers}, and the sources that you named don't."
+        return ""
+
+    def _doubt(self, answer: Answer, hits: list[Hit]) -> str:
+        """A reason to ask once more."""
+        if lacking := self._lacking(answer.check):
+            return f"{lacking} Read the sources again. If the answer isn't there, say so."
         if answer.status == "unknown" and hits[0].stages.get("rerank", 0) > LIKELY:
             return (
                 "One of the sources is very close to this question. Read them again, one by one. "

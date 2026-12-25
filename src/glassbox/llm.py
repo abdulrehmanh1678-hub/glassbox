@@ -106,6 +106,7 @@ def structured[Model: BaseModel](
 
 def strict_schema(shape: type[BaseModel]) -> dict[str, Any]:
     schema = shape.model_json_schema()
+    schema.pop("description", None)  # the docstring is for people
     schema["additionalProperties"] = False
     schema["required"] = list(schema.get("properties", {}))
     return schema

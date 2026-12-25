@@ -116,12 +116,23 @@ def test_a_job_title_is_sent_back_when_the_question_asks_for_a_name(base):
     assert [e.data for e in events if e.kind == "replace"] == [""]
 
 
-def test_a_second_look_happens_once_and_never_makes_things_worse(base):
+def test_a_second_look_happens_once(base):
     title = says("The head mechanic.", "The fire team is led by the head mechanic.")
-    rag, llm = pipeline(base, title, says("", answered=False))
-    answer = rag.ask("Who leads the fire team, by name?")
-    assert answer.text.startswith("The head mechanic.") and answer.check.missing == ["a name"]
-    assert not answer.check.ok and len(llm.seen) == 2
+    for second in (
+        title,
+        says("The chief mechanic.", "The fire team is led by the head mechanic."),
+    ):
+        rag, llm = pipeline(base, title, second)
+        answer = rag.ask("Who leads the fire team, by name?")
+        assert answer.text.startswith("The head mechanic.") and answer.check.missing == ["a name"]
+        assert not answer.check.ok and len(llm.seen) == 2
+
+
+def test_a_model_may_take_its_answer_back(base):
+    guess = says("The bulk tanks hold 99 litres.", "The bulk tanks hold 420,000 litres in total.")
+    rag, llm = pipeline(base, guess, says("", answered=False))
+    answer = rag.ask(FUEL)
+    assert answer.status == "unknown" and "says 99" in llm.seen[1][-1].content
 
 
 def test_a_linked_passage_is_shown_beside_its_explanation(base):
@@ -141,7 +152,8 @@ def test_personal_data_never_reaches_a_hosted_model(base):
     assert "sam@example.com" not in str(llm.seen)
     assert answer.text.startswith("sam@example.com")
     talk = Memory(":memory:")
-    rag, llm = pipeline(base, TANKS, "Who is [EMAIL_1]?", TANKS, hosted=True, memory=talk)
+    nobody = says("", answered=False)
+    rag, llm = pipeline(base, TANKS, "Who is [EMAIL_1]?", nobody, hosted=True, memory=talk)
     rag.ask(question, "c")
     assert rag.ask("And who is she?", "c").question == "Who is sam@example.com?"
     assert "sam@example.com" not in str(llm.seen) and "[EMAIL_1]" in str(llm.seen[1])
@@ -242,6 +254,7 @@ def test_a_quote_may_start_with_its_source_number_or_heading():
     assert find_quote("[1] A > Tanks\n[7] Fuel > The two tanks hold 420000 litres", SOURCES) == [1]
     assert find_quote("The two tanks hold 420,000 litres\nof the finest tea", SOURCES) == []
     assert find_quote("The tanks hold 9 litres", SOURCES) == find_quote("", SOURCES) == []
+    assert find_quote("Hold: diesel fuel", SOURCES) == []
 
 
 # Cache -----------------------------------------------------------------------------------
@@ -255,12 +268,10 @@ def test_cache_reuses_a_verified_answer(base):
 
 
 def test_cache_does_not_keep_an_answer_that_failed_a_check(base):
-    rag, llm = pipeline(
-        base, says("They hold 7 litres."), says("They hold 7 litres."), cache=SemanticCache()
-    )
+    rag, llm = pipeline(base, *[says("They hold 7 litres.")] * 4, cache=SemanticCache())
     rag.ask(FUEL)
     rag.ask(FUEL)
-    assert len(llm.seen) == 2
+    assert len(llm.seen) == 4  # each time a first reply and a second look
 
 
 @pytest.mark.parametrize(

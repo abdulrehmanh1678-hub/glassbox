@@ -60,10 +60,19 @@ _NUMBER_WORDS = (
 _NAME = re.compile(
     r"""(?<!\w)['"“‘]([^'"“”‘’]{3,60})['"”’](?!\w)|(?<=[a-z,] )([A-Z][a-z]+(?: [A-Z][a-z]+)*)"""
 )
+_COLOURS = r"black|white|gr[ae]y|red|orange|yellow|green|blue|purple|pink|brown|silver|gold"
+_YEAR = r"\b(?:1[5-9]|20)\d\d\b"
 # What a question asks for, how to recognise that, and what an answer then has to contain.
 _WANTED = [
+    # A person has two names. A thing can have one, but not one that just starts a sentence.
     ("a name", r"\bby name\b|\bnames? of the (?:person|people)\b", r"\b[A-Z]\w+ [A-Z]\w+\b"),
-    ("a year", r"\b(?:what|which) year\b", r"\b(?:1[5-9]|20)\d\d\b"),
+    (
+        "a name",
+        r"\bwhat(?:'s| is| was) the name of (?!the (?:person|people))",
+        r"(?<=[\w,] )['\"“‘]?[A-Z]\w+|^(?!The|This|That|Its?|There)[A-Z]\w+(?: (?:is|was)\b|\W*$)",
+    ),
+    ("a colour", r"\b(?:what|which) colou?r\b", rf"(?i:\b(?:{_COLOURS})\b)"),
+    ("a year", r"\b(?:what|which) year\b", _YEAR),
     (
         "a number",
         r"\bhow (?:many|much|far|fast|deep|long|big|old|warm|cold|high|strong)\b"
@@ -92,7 +101,9 @@ def find_quote(quote: str, sources: list[Source]) -> list[int]:
     found: list[int] = []
     for line in quote.splitlines():
         line = re.sub(r"^\s*\[\d+\]", "", line)
-        tries = [t for t in map(_in_order, (line, line.split(" > ")[-1])) if t.strip()]
+        rest = line.partition(": ")[2]  # without a label, unless hardly anything is left
+        tries = [line, line.split(" > ")[-1], rest if len(rest.split()) > 2 else ""]
+        tries = [t for t in map(_in_order, tries) if t.strip()]
         if not tries:
             continue
         number = next((n for t in tries for n, text in texts.items() if t in text), 0)
@@ -124,7 +135,9 @@ def check_answer(text: str, question: str, sources: list[Source]) -> Check:
             if number not in target:
                 target.append(number)
     evidence = "\n".join(f"{by_number[n].heading}\n{by_number[n].text}" for n in check.cited)
-    allowed = numbers(evidence) | spelled_numbers(evidence) | numbers(question)
+    # Repeating a number from the question is fine, but not a year that no source mentions.
+    asked = numbers(re.sub(_YEAR, "", question))
+    allowed = numbers(evidence) | spelled_numbers(evidence) | asked
     plain = without_citations(text)
     check.empty = not terms(plain, keep_stopwords=True)
     check.unsupported_numbers = sorted(numbers(plain) - allowed)
