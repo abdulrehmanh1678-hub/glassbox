@@ -1,55 +1,35 @@
 name: Record
-# Asks the real model the evaluation questions, on GitHub's machines, and saves its replies.
-# CI replays them on every push. Run this again after changing a prompt.
 on:
   workflow_dispatch:
     inputs:
-      split: { description: "Which questions", default: practice }
+      split: { description: "Which questions", default: baseline }
       model: { description: "Ollama model", default: "qwen2.5:3b" }
       commit: { description: "Commit the replies to this branch", type: boolean, default: false }
 permissions: { contents: read }
 
+# The version before these changes, on the new questions.
 jobs:
-  ask:
+  before:
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4] }
+      matrix:
+        split: [test, agent, dev, agent-dev]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env: { FASTEMBED_CACHE_PATH: "${{ github.workspace }}/.models" }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
-      - uses: actions/cache@v4
-        with: { path: .models, key: search-models-1 }
-      - run: pip install -e .
-      - run: curl -fsSL https://ollama.com/install.sh | sh
-      - run: ollama pull "$MODEL"
-        env: { MODEL: "${{ inputs.model }}" }
+        with: { python-version: "3.12" }
       - run: |
-          rm -f eval/recordings/"$SPLIT"-*.jsonl
-          glassbox eval-answers --split "$SPLIT" --model "$MODEL" --part ${{ matrix.part }}/4
-        env: { MODEL: "${{ inputs.model }}", SPLIT: "${{ inputs.split }}" }
-      - uses: actions/upload-artifact@v4
-        with: { name: "part-${{ matrix.part }}", path: eval/recordings }
-
-  save:
-    needs: ask
-    if: inputs.commit
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: parts }
-      - env: { SPLIT: "${{ inputs.split }}" }
-        run: |
-          for file in parts/part-1/"$SPLIT"-*.jsonl; do
-            cat parts/part-*/"$(basename "$file")" | awk '!seen[$0]++' > eval/recordings/"$(basename "$file")"
-          done
-          rm -r parts
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add eval/recordings
-          git commit -m "Record the replies to the $SPLIT questions" && git push
+          cp eval/questions.jsonl /tmp/questions.jsonl
+          git checkout -q b41686488acdc05fba3fd171997f71929dd8d725
+          sed -E 's/"split": "practice"/"split": "dev"/; s/"split": "test-agent"/"split": "agent"/; s/"split": "practice-agent"/"split": "agent-dev"/' /tmp/questions.jsonl > eval/questions.jsonl
+          rm eval/recordings/*
+          pip install -e .
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: ollama pull "$MODEL" && ollama show "$MODEL" --license | head -5
+        env: { MODEL: "${{ inputs.model }}" }
+      - run: glassbox eval-answers --split ${{ matrix.split }} --save rows.json
+      - run: echo "ROWS $(base64 -w0 < rows.json) END"
