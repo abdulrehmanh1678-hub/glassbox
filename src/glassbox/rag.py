@@ -32,7 +32,7 @@ from .trace import Trace, TraceStore
 from .types import Hit, Message, Piece
 
 UNKNOWN = "I couldn't find that in the documents."
-PROMPT_VERSION = "quote-first-3"
+PROMPT_VERSION = "quote-first-4"
 # A passage with a higher reranker score than this very likely holds the answer.
 LIKELY = 2.0
 
@@ -45,9 +45,16 @@ question. The question may use other words than the sources.
 2_answered: true if that quote, or the sources together, answer the question. False if the fact \
 it asks for is not there.
 3_answer: if answered, one to three short, complete sentences. Copy numbers, names and units \
-exactly. Start with Yes or No if the question can be answered that way. If not answered, leave \
-it empty.
+exactly.{yes_no} If not answered, leave it empty.
 4_sources: the numbers of the sources you used."""
+
+
+# Only for a question that wants it. A small model would start every answer with "Yes".
+_YES_NO = re.compile(
+    r"(?:^|[,.;:!?]\s+)(?:so |and |but )?(?:is|are|was|were|do|does|did|can|could|may|might|must"
+    r"|should|will|would|has|have|had|am)\b",
+    re.IGNORECASE,
+)
 
 
 class Draft(BaseModel):
@@ -165,9 +172,10 @@ def contents(base: Snapshot, limit: int = 80) -> str:
 
 def build_prompt(question: str, sources: list[Source], name: str) -> list[Message]:
     fenced = guard.fence([(s.heading, s.text) for s in sources])
+    rules = RULES.format(yes_no=" Start with Yes or No." if _YES_NO.search(question) else "")
     return [
         Message("system", SYSTEM.format(name=name)),
-        Message("user", f"{fenced}\n\nQuestion: {question}\n\n{RULES}"),
+        Message("user", f"{fenced}\n\nQuestion: {question}\n\n{rules}"),
     ]
 
 

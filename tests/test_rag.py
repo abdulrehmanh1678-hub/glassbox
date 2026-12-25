@@ -10,7 +10,7 @@ from glassbox.embed import HashEmbedder, OverlapReranker
 from glassbox.llm import LLMError
 from glassbox.memory import Conversation, Memory, needs_context, standalone
 from glassbox.profile import Profile
-from glassbox.rag import AnswerField, RagConfig, RagPipeline
+from glassbox.rag import AnswerField, RagConfig, RagPipeline, build_prompt
 from glassbox.retrieve import RetrievalConfig
 from glassbox.store import KnowledgeBase
 from glassbox.trace import Trace, TraceStore
@@ -201,6 +201,20 @@ def test_each_word_carries_the_odds_of_its_least_likely_piece():
         ("Okafor", 0.4, "ada 30%, is 10%"),
         ("leads.", 0.8, ""),
     ]
+
+
+@pytest.mark.parametrize(
+    ("question", "asks"),
+    [
+        ("Can I call home?", True),
+        ("If the wind is 30 knots, may we leave?", True),
+        ("When does the doctor call?", False),
+        ("Who is the doctor?", False),
+    ],
+)
+def test_only_a_yes_or_no_question_asks_for_yes_or_no(question, asks):
+    prompt = build_prompt(question, SOURCES, "a handbook")[-1].content
+    assert ("Yes or No" in prompt) is asks
 
 
 # Checks ----------------------------------------------------------------------------------
