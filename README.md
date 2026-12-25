@@ -6,6 +6,8 @@ A complete language model application where you can see every step: retrieval, p
 
 It runs free on your own computer with [Ollama](https://ollama.com). Search, the agent loop, the evaluation and a small transformer are written from scratch, without an LLM framework.
 
+**[Try it in your browser](https://abdulrehmanh1678-hub.github.io/glassbox/)**. That page plays back recorded answers with all their steps, and the small transformer runs in it for real.
+
 ![An answer beside its checks and sources, with the supporting quote highlighted](docs/answer.jpg)
 
 ## Quick start
@@ -224,7 +226,7 @@ glassbox demo --out dist/demo
 python -m http.server --directory dist/demo
 ```
 
-CI builds it on every push, opens it in a browser on a desktop and a phone, and puts it online if GitHub Pages is switched on.
+CI builds it on every push, opens it in a browser on a desktop and a phone, and puts it [online](https://abdulrehmanh1678-hub.github.io/glassbox/). In a copy of this repository, that starts once GitHub Pages is set to deploy from GitHub Actions.
 
 ## Limits
 
