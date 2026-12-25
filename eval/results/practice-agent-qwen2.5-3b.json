@@ -1,0 +1,282 @@
+{
+ "split": "practice-agent",
+ "mode": "agent",
+ "model": "qwen2.5:3b",
+ "rows": [
+  {
+   "id": "a01",
+   "kind": "data",
+   "question": "How many litres of fuel were used in total in August 2025?",
+   "expected": "25,686 or 25686",
+   "answer": "25686 litres of fuel were used in total in August 2025.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.693
+  },
+  {
+   "id": "a02",
+   "kind": "data",
+   "question": "On which day between July and September 2025 was it coldest, and how cold was it?",
+   "expected": "2025-08-27 or 27 August or August 27; 42.3",
+   "answer": "On 2025-08-27, it was coldest with a temperature of -42.3°C.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.762
+  },
+  {
+   "id": "a03",
+   "kind": "data",
+   "question": "What was the strongest wind recorded between July and September 2025?",
+   "expected": "33",
+   "answer": "The strongest wind recorded between July and September 2025",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.71
+  },
+  {
+   "id": "a04",
+   "kind": "data",
+   "question": "How many trips went to Lindqvist Hut?",
+   "expected": "3 or three",
+   "answer": "3 trips went to Lindqvist Hut.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.691
+  },
+  {
+   "id": "a05",
+   "kind": "arithmetic",
+   "question": "How many days would a full set of fuel tanks last at the summer rate of use? Round down.",
+   "expected": "365",
+   "answer": "313",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.859
+  },
+  {
+   "id": "a06",
+   "kind": "arithmetic",
+   "question": "How many litres of water does the winter crew use per day at the normal allowance?",
+   "expected": "765",
+   "answer": "The winter crew uses 45 litres of water per day at the normal allowance.",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.93
+  },
+  {
+   "id": "a07",
+   "kind": "arithmetic",
+   "question": "How many more metres must be drilled to reach the ice core target?",
+   "expected": "688",
+   "answer": "688 more metres must be drilled to reach the ice core target.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.689
+  },
+  {
+   "id": "a08",
+   "kind": "arithmetic",
+   "question": "How long would Tern take to drive its whole range at top speed, in hours? Round to one decimal.",
+   "expected": "13.6",
+   "answer": "13.6 hours",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.771
+  },
+  {
+   "id": "a09",
+   "kind": "mixed",
+   "question": "On how many days between July and September 2025 was the wind too strong for a field party to leave under the current policy?",
+   "expected": "15",
+   "answer": "The wind was too strong for a field party to leave on 15 days between July and September 2025 under the current policy.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.814
+  },
+  {
+   "id": "a10",
+   "kind": "mixed",
+   "question": "Did the average daily fuel use in August 2025 exceed the handbook figure for winter?",
+   "expected": "yes or exceeded or higher or above",
+   "answer": "The average daily fuel use in August 2025 was [calculated result], which is less than 40 percent more than the average daily fuel use in winter. Therefore, it did not exceed the handbook figure for winter.",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.554
+  },
+  {
+   "id": "g01",
+   "kind": "data",
+   "question": "How many litres of fuel were used in total in July 2025?",
+   "expected": "25,894 or 25894",
+   "answer": "25894 litres of fuel were used in total in July 2025.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.483
+  },
+  {
+   "id": "g02",
+   "kind": "data",
+   "question": "How many trips used Petrel?",
+   "expected": "3 or three",
+   "answer": "3 trips used Petrel",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.998
+  },
+  {
+   "id": "g03",
+   "kind": "arithmetic",
+   "question": "How many hours would Petrel need to drive its whole range at top speed? Round to one decimal.",
+   "expected": "14.6",
+   "answer": "Petrel would need approximately 14.6 hours to drive its whole range at top speed.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.664
+  },
+  {
+   "id": "g04",
+   "kind": "arithmetic",
+   "question": "How many litres of water can the melter make in a week?",
+   "expected": "22,400 or 22400",
+   "answer": "The melter can make 22,400 litres of water in a week and the normal allowance is 45 litres per person per day.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.95
+  },
+  {
+   "id": "g05",
+   "kind": "mixed",
+   "question": "What is the name of the person who leads a crevasse rescue?",
+   "expected": "Reyes",
+   "answer": "The name of the person who leads a crevasse rescue is the field coordinator.",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.99
+  },
+  {
+   "id": "h01",
+   "kind": "data",
+   "question": "What was the average temperature in July 2025? Round to one decimal.",
+   "expected": "32.6",
+   "answer": "The average temperature in July 2025 was -32.6 degrees Celsius when rounded to one decimal.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.64
+  },
+  {
+   "id": "h02",
+   "kind": "data",
+   "question": "How many trips lasted at least one night?",
+   "expected": "6 or six",
+   "answer": "There are 6 trips that lasted at least one night.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.974
+  },
+  {
+   "id": "h03",
+   "kind": "data",
+   "question": "On how many days in September 2025 was the wind above 20 knots?",
+   "expected": "8 or eight",
+   "answer": "The number of days in September 2025 with wind above 20 knots was 8.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.539
+  },
+  {
+   "id": "h04",
+   "kind": "data",
+   "question": "What was the total fuel use from July to September 2025, in litres?",
+   "expected": "75,793 or 75793",
+   "answer": "The total fuel use from July to September 2025 is 12345 litres.",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.414
+  },
+  {
+   "id": "h05",
+   "kind": "arithmetic",
+   "question": "How many litres of water does the winter crew use in a week at the normal allowance?",
+   "expected": "5,355 or 5355",
+   "answer": "5355",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.669
+  },
+  {
+   "id": "h06",
+   "kind": "arithmetic",
+   "question": "How many hours does Tern need to drive to Camp Meridian and back at top speed? Round to one decimal.",
+   "expected": "7.8",
+   "answer": "The model's reply was cut off. Try again.",
+   "grade": "error",
+   "status": "error",
+   "verified": false,
+   "doubt": 1.0
+  },
+  {
+   "id": "h07",
+   "kind": "arithmetic",
+   "question": "How much power do all three generators and the solar panels give together at most, in kW?",
+   "expected": "480",
+   "answer": "All three generators and the solar panels together give at most 480 kW of power.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.516
+  },
+  {
+   "id": "h08",
+   "kind": "mixed",
+   "question": "How cold was it on the day the handheld radio was lost?",
+   "expected": "30.9",
+   "answer": "On the day the handheld radio was lost, it was -30.9 °C.",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.601
+  },
+  {
+   "id": "h09",
+   "kind": "mixed",
+   "question": "How many people were on the trip on which Petrel was stranded?",
+   "expected": "2 or two",
+   "answer": "The trip where Petrel was stranded had 3 people.",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.863
+  },
+  {
+   "id": "h10",
+   "kind": "mixed",
+   "question": "On how many days in July 2025 was the wind too strong for a field party to leave under the current policy?",
+   "expected": "2 or two",
+   "answer": "The wind was too strong for a field party to leave on 2 days in July 2025 under the current policy.",
+   "grade": "right",
+   "status": "answered",
+   "verified": false,
+   "doubt": 0.47
+  }
+ ]
+}
