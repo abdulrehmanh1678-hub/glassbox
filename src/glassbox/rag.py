@@ -379,7 +379,10 @@ class RagPipeline:
     def _doubt(self, answer: Answer, hits: list[Hit]) -> str:
         """A reason to ask once more."""
         if lacking := self._lacking(answer.check):
-            return f"{lacking} Read the sources again. If the answer isn't there, say so."
+            return (
+                f"{lacking} Read the sources again and answer the whole question. "
+                "If the answer isn't there, say so."
+            )
         if answer.status == "unknown" and hits[0].stages.get("rerank", 0) > LIKELY:
             return (
                 "One of the sources is very close to this question. Read them again, one by one. "
@@ -444,7 +447,7 @@ class RagPipeline:
             text += "".join(f" [{n}]" for n in numbers_cited if f"[{n}]" not in text)
             check = check_answer(text, question, sources)
             check.quote, check.quote_found = draft.quote, bool(origin)
-            if check.missing and says_not_there(text):
+            if says_not_there(text, sure=bool(check.missing)):
                 span.set(result="the answer says that it isn't there", closest=draft.quote)
                 return Answer(UNKNOWN, "unknown", question, sources), reply
             span.set(**asdict(check), ok=check.ok)

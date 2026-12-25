@@ -59,8 +59,10 @@ def test_a_rounded_result_needs_no_citation(toolbox):
 
 
 def test_an_answer_left_in_the_notes_is_used(toolbox):
-    lost = step("answer", "none", facts="The doctor is Farah Nasser.")
-    assert Agent(ScriptedLLM(lost, lost), toolbox).ask("Who?").text == "The doctor is Farah Nasser."
+    for lost in ("none", "Who is the doctor?"):
+        reply = step("answer", lost, facts="The doctor is Farah Nasser.")
+        answer = Agent(ScriptedLLM(reply, reply), toolbox).ask("Who is the doctor?")
+        assert answer.text == "The doctor is Farah Nasser."
 
 
 def test_a_needless_conversion_is_questioned_once(toolbox):

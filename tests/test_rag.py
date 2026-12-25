@@ -264,6 +264,7 @@ def test_an_answer_that_says_it_is_not_there_is_no_answer(base):
     assert rag.ask(FUEL).status == "unknown"
     assert says_not_there("The sources don't mention her age.")
     assert not says_not_there("Do not start it below -40. It is given to the doctor.")
+    assert not says_not_there("The gym is not mentioned on the board.")
 
 
 # Cache -----------------------------------------------------------------------------------

@@ -55,6 +55,13 @@ documents.
 
 
 _EMPTY = {"", "nothing", "none", "n/a", "null"}
+
+
+def _is_empty(text: str) -> bool:
+    """No answer: nothing, or the question again."""
+    return text.strip(" .").lower() in _EMPTY or text.rstrip().endswith("?")
+
+
 _MISSING = "You wrote that this is still missing:"
 
 # Numbers that need no source: small counts and the usual conversions.
@@ -311,8 +318,8 @@ class Agent:
                 objections.add(objection)
                 messages.append(Message("user", f"{objection}\nNext step?"))
                 return replace(completion, stop="unfinished", tool_calls=[])
-            empty = step.input.strip(" .").lower() in _EMPTY
-            return replace(completion, text=step.facts if empty else step.input, tool_calls=[])
+            text = step.facts if _is_empty(step.input) else step.input
+            return replace(completion, text=text, tool_calls=[])
         definition = next(d for d in self.toolbox.definitions if d["name"] == step.action)
         (argument,) = definition["parameters"]["properties"]
         call = ToolCall(f"step_{number}", step.action, {argument: step.input})
@@ -321,7 +328,7 @@ class Agent:
     @staticmethod
     def _object_to(step: Step, question: str) -> str:
         """Reasons not to accept an answer yet, from the model's own notes and the question."""
-        if step.input.strip(" .").lower() in _EMPTY:
+        if _is_empty(step.input):
             return "Your answer was empty. Write it in 4_input, as a complete sentence."
         if step.missing.strip(" .").lower() not in {*_EMPTY, "no"}:
             return f"{_MISSING} {step.missing.strip()}\nLook it up before you answer."

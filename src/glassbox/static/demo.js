@@ -24,7 +24,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function ask(question, mode, conversation, on) {
   const { questions } = await index;
   const ranked = closest(question, mode, questions);
-  if (!ranked.length || ranked[0].score < 0.75) {
+  if (!ranked.length || ranked[0].score < 0.95) {
     on("answer", {
       text: "This page plays back recorded answers, and that question isn't one of them. Install glassbox to ask your own. The closest recorded ones:",
       status: "error", question, sources: [], check: { cited: [] }, suggestions: ranked.slice(0, 3),
