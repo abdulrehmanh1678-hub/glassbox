@@ -5,7 +5,7 @@ import pytest
 from conftest import ScriptedLLM, says
 
 from glassbox.cache import SemanticCache
-from glassbox.checks import Source, check_answer, find_quote, not_given
+from glassbox.checks import Source, check_answer, find_quote, not_given, says_not_there
 from glassbox.embed import HashEmbedder, OverlapReranker
 from glassbox.llm import LLMError
 from glassbox.memory import Conversation, Memory, needs_context, standalone
@@ -112,6 +112,7 @@ def test_a_job_title_is_sent_back_when_the_question_asks_for_a_name(base):
     answer = events[-1].data
     assert answer.text.startswith("Bram Okafor") and answer.check.ok
     assert "asks for a name" in llm.seen[1][-1].content
+    assert "Head mechanic; Name: Bram Okafor" in llm.seen[1][-1].content
     assert any(s.explains == "Head mechanic" for s in answer.sources)
     assert [e.data for e in events if e.kind == "replace"] == [""]
 
@@ -255,6 +256,14 @@ def test_a_quote_may_start_with_its_source_number_or_heading():
     assert find_quote("The two tanks hold 420,000 litres\nof the finest tea", SOURCES) == []
     assert find_quote("The tanks hold 9 litres", SOURCES) == find_quote("", SOURCES) == []
     assert find_quote("Hold: diesel fuel", SOURCES) == []
+
+
+def test_an_answer_that_says_it_is_not_there_is_no_answer(base):
+    excuse = "The tanks are mentioned, but how much they hold is not provided."
+    rag, _ = pipeline(base, says(excuse), config=RagConfig(second_look=False))
+    assert rag.ask(FUEL).status == "unknown"
+    assert says_not_there("The sources don't mention her age.")
+    assert not says_not_there("Do not start it below -40. It is given to the doctor.")
 
 
 # Cache -----------------------------------------------------------------------------------

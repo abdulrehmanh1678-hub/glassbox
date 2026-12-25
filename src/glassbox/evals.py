@@ -157,11 +157,11 @@ def result_row(q: Question, answer: Answer) -> dict[str, Any]:
 def eval_answers(
     questions: Iterable[Question],
     ask: Callable[[str], Answer],
-    progress: Callable[[str], None] = lambda _: None,
+    progress: Callable[[dict[str, Any], Answer], None] = lambda _row, _answer: None,
 ) -> Report:
     report = Report()
     for q in questions:
-        row = result_row(q, ask(q.question))
-        report.rows.append(row)
-        progress(f"{row['grade']:9} {q.id} {q.question}  ->  {row['answer'][:110]!r}")
+        answer = ask(q.question)
+        report.rows.append(result_row(q, answer))
+        progress(report.rows[-1], answer)
     return report

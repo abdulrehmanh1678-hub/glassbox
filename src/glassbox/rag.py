@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from . import guard
 from .cache import SemanticCache
-from .checks import Check, Source, check_answer, find_quote
+from .checks import Check, Source, check_answer, find_quote, says_not_there
 from .embed import Reranker
 from .ingest import tables_as_rows
 from .links import Link, follow
@@ -354,7 +354,8 @@ class RagPipeline:
         if not objection:
             return answer
         yield Event("replace", "")
-        self._explain_names(answer.text, sources, base)
+        if answer.check.missing:
+            objection = self._explain_names(answer.text, sources, base) + objection
         messages = [
             *build_prompt(question, sources, self.profile.name),
             Message("assistant", reply),
@@ -387,15 +388,20 @@ class RagPipeline:
         return ""
 
     @staticmethod
-    def _explain_names(text: str, sources: list[Source], base: Snapshot) -> None:
+    def _explain_names(text: str, sources: list[Source], base: Snapshot) -> str:
         """Look up the names in an answer, such as a job title where a person was asked for."""
+        found: list[int] = []
+        texts: list[tuple[str, str]] = []
         for entry in base.entries.used_in(text):
-            if not any(entry.text in s.text for s in sources):
-                chunk = entry.chunk
-                number, title = len(sources) + 1, base.documents[chunk.doc_id].title
-                sources.append(
-                    Source(number, chunk.doc_id, title, chunk.heading, entry.text, {}, entry.name)
-                )
+            source = next((s for s in sources if entry.text in s.text), None)
+            if not source:
+                number, title = len(sources) + 1, base.documents[entry.chunk.doc_id].title
+                where = entry.chunk.doc_id, title, entry.chunk.heading
+                source = Source(number, *where, entry.text, {}, entry.name)
+                sources.append(source)
+            found.append(source.number)
+            texts.append((source.heading, entry.text))
+        return f"{guard.fence(texts, found)}\n\n" if found else ""
 
     def _write(
         self, step: str, question: str, messages: list[Message], sources: list[Source], trace: Trace
@@ -438,6 +444,9 @@ class RagPipeline:
             text += "".join(f" [{n}]" for n in numbers_cited if f"[{n}]" not in text)
             check = check_answer(text, question, sources)
             check.quote, check.quote_found = draft.quote, bool(origin)
+            if check.missing and says_not_there(text):
+                span.set(result="the answer says that it isn't there", closest=draft.quote)
+                return Answer(UNKNOWN, "unknown", question, sources), reply
             span.set(**asdict(check), ok=check.ok)
         words = AnswerField.words(completion.odds)
         return Answer(text, "answered", question, sources, check, words), reply

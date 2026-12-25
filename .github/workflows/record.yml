@@ -34,7 +34,7 @@ jobs:
         env: { MODEL: "${{ inputs.model }}" }
       - run: |
           rm -f eval/recordings/"$SPLIT"-*.jsonl
-          glassbox eval-answers --split "$SPLIT" --model "$MODEL" --part ${{ matrix.part }}/4
+          glassbox eval-answers --split "$SPLIT" --model "$MODEL" --part ${{ matrix.part }}/4 --trace
         env: { MODEL: "${{ inputs.model }}", SPLIT: "${{ inputs.split }}" }
       - uses: actions/upload-artifact@v4
         with: { name: "part-${{ matrix.part }}", path: eval/recordings }

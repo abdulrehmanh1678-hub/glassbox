@@ -138,7 +138,14 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
     if args.no_retrieval:
         ask = closed_book(llm, box.profile.name)
     began = time.perf_counter()
-    report = eval_answers(questions, ask, lambda line: print(line, file=sys.stderr, flush=True))
+
+    def show(row: dict[str, Any], answer: Answer) -> None:
+        line = f"{row['grade']:9} {row['id']} {row['question']}  ->  {row['answer'][:110]!r}"
+        print(line, file=sys.stderr, flush=True)
+        if args.trace and row["grade"] != "right":
+            print_steps(box, answer.trace_id)
+
+    report = eval_answers(questions, ask, show)
     print(report.table())
     print_checks(report)
     print(f"\n{llm.name}, {len(questions)} questions, {time.perf_counter() - began:.0f} s")
@@ -151,6 +158,15 @@ def cmd_eval_answers(args: argparse.Namespace) -> int:
         )
     right, total = report.rate()
     return 1 if args.min_right and right / total < args.min_right else 0
+
+
+def print_steps(box: Glassbox, trace_id: str) -> None:
+    """What the model wrote and what the tools gave, one line each."""
+    trace = box.traces.get(trace_id)
+    for span in trace["spans"] if trace else []:
+        said = span["attrs"].get("reply") or span["attrs"].get("result")
+        if isinstance(said, str):
+            print(f"    {span['name']}: {' '.join(said.split())[:400]}", file=sys.stderr)
 
 
 def print_checks(report: Report) -> None:
@@ -280,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         "--no-retrieval", action="store_true", help="the model alone, as a baseline"
     )
     answers.add_argument("--agent", action="store_true", help="answer with the agent")
+    answers.add_argument("--trace", action="store_true", help="show the steps of wrong answers")
     answers.add_argument("--kind", help="only this kind of question")
     answers.add_argument("--part", help="only a share of the questions, such as 1/4")
     answers.add_argument(

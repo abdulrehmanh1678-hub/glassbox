@@ -82,6 +82,17 @@ _WANTED = [
 ]
 
 
+_NOT_THERE = re.compile(
+    r"(?:\bnot|\bnever|n't)(?: \w+){0,2} (?:provided|mentioned|given|stated|specified|listed|known)"
+    r"|(?:\bnot|n't) (?:mention|say|state|specify|provide|give|list)\b"
+)
+
+
+def says_not_there(answer: str) -> bool:
+    """Does the answer say in words that the sources lack it, whatever box the model ticked?"""
+    return bool(_NOT_THERE.search(answer))
+
+
 def without_citations(text: str) -> str:
     return _CITATION.sub("", text)
 

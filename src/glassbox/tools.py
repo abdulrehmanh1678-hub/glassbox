@@ -106,6 +106,7 @@ class Tables:
     def __init__(self, folder: Path):
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self.schema: list[str] = []
+        self.columns: dict[str, list[str]] = {}
         for path in sorted(folder.glob("*.csv")) if folder.is_dir() else []:
             self._add(path)
         self._db.set_authorizer(self._authorise)
@@ -115,6 +116,7 @@ class Tables:
         with path.open(encoding="utf-8-sig", newline="") as file:
             header, *rows = list(csv.reader(file))
         names = [re.sub(r"\W", "_", name) for name in header]
+        self.columns[table] = names
         kinds = []
         for column in zip(*rows, strict=True):
             try:
@@ -159,7 +161,7 @@ class Tables:
             cursor = self._db.execute(sql)
             rows = cursor.fetchmany(self.MAX_ROWS + 1)
         except (sqlite3.Error, sqlite3.Warning) as error:
-            raise ToolError(f"SQL error: {error}. Tables: {' | '.join(self.schema)}") from error
+            raise ToolError(f"SQL error: {error}. {self._advice(str(error))}") from error
         finally:
             self._db.set_progress_handler(None, 0)
         if not cursor.description:
@@ -170,9 +172,20 @@ class Tables:
         ]
         if not rows or all(v is None for v in rows[0]):
             lines[1:] = [f"(nothing matches. Tables: {' | '.join(self.schema)})"]
-        if len(rows) > self.MAX_ROWS:
-            lines.append(f"(only the first {self.MAX_ROWS} rows)")
+        elif len(rows) > 1:  # a small model miscounts long lists
+            few = len(rows) <= self.MAX_ROWS
+            lines.append(f"({len(rows)} rows)" if few else f"(only the first {self.MAX_ROWS} rows)")
         return "\n".join(lines)
+
+    def _advice(self, error: str) -> str:
+        """Where a column is, when a query looked for it in the wrong table."""
+        tables = " | ".join(f"{t}({', '.join(names)})" for t, names in self.columns.items())
+        if missing := re.search(r"no such column: (?:\w+\.)?(\w+)", error):
+            name = missing[1]
+            owner = next((t for t, names in self.columns.items() if name in names), "")
+            advice = f"{name} is in {owner}." if owner else f"No table has {name}. Leave it out."
+            return f"{advice} Tables: {tables}"
+        return f"Tables: {tables}"
 
 
 # Registry --------------------------------------------------------------------------------
@@ -185,7 +198,7 @@ class SearchArgs(BaseModel):
 
 class CalculateArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    expression: str = Field(description="Arithmetic such as (420000 - 60000) / 1150")
+    expression: str = Field(description="Arithmetic such as (12 - 3) * 4.5")
 
 
 class QueryArgs(BaseModel):

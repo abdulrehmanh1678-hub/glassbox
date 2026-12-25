@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
 
 _INJECTION = [
     (
@@ -63,14 +64,15 @@ def screen(text: str) -> str:
     return ""
 
 
-def fence(blocks: list[tuple[str, str]]) -> str:
+def fence(blocks: list[tuple[str, str]], numbered: Sequence[int] = ()) -> str:
     """Number untrusted texts and put them between dividers.
 
     Lines that look like a divider or a source number are defused inside the texts, so a
-    document can't pretend that the sources have ended or that it is a different one.
+    document can't pretend that the sources have ended or that it is a different one. Without
+    other numbers, they count from 1.
     """
     parts = []
-    for number, (title, text) in enumerate(blocks, 1):
+    for number, (title, text) in zip(numbered or range(1, len(blocks) + 1), blocks, strict=True):
         body = re.sub(r"^(\s*)={3,}", r"\1-", normalise(text), flags=re.MULTILINE)
         body = re.sub(r"^(\s*)\[(\d+)\]", r"\1(\2)", body, flags=re.MULTILINE)
         parts.append(f"[{number}] {' '.join(normalise(title).split())}\n{body}")
