@@ -142,6 +142,8 @@ class Agent:
         self.max_steps, self.max_tokens = max_steps, max_tokens
         self.native_tools = llm.hosted if native_tools is None else native_tools
 
+    search_first = False
+
     def ask(self, question: str) -> Answer:
         for event in self.run(question):
             if event.kind == "answer":
@@ -176,7 +178,7 @@ class Agent:
             name=self.toolbox.profile.name, tools=self._describe_tools()
         )
         messages = [Message("system", system), Message("user", question)]
-        if not self.native_tools:
+        if not self.native_tools and self.search_first:
             messages.append(self._first_search(question, evidence, trace))
             yield Event("tick", None)
         done_before: set[str] = set()
@@ -303,7 +305,8 @@ class Agent:
         schema = strict_schema(Step)
         schema["properties"]["4_input"]["minLength"] = 1
         # After an objection that something is missing, answering isn't one of the choices.
-        may_answer = last or not messages[-1].content.startswith(_MISSING)
+        looked = any(m.role == "user" and m.content.startswith("Result of") for m in messages)
+        may_answer = last or (looked and not messages[-1].content.startswith(_MISSING))
         schema["properties"]["3_action"]["enum"] = actions + (["answer"] if may_answer else [])
         stream = traced(trace, f"think {number}", self.llm, messages, schema=schema, max_tokens=600)
         completion = drain(stream)
