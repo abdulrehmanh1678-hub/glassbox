@@ -97,48 +97,60 @@ Multi-query, HyDE and MMR are built and tested but off by default, because the p
 
 ## Results
 
-All with qwen2.5:3b on a laptop. Settings were chosen on 20 practice questions, plus 5 for the agent. The questions below were run after that. They were graded by code, not by another model.
+The questions below were written after the first version and before any change to it, and none of them was used to choose a prompt or a setting. That was done on 103 practice questions. Code grades the answers, not another model. "Before" is [the first version](https://github.com/abdulrehmanh1678-hub/glassbox/tree/b41686488acdc05fba3fd171997f71929dd8d725), asked the same questions on the same kind of machine: GitHub's, with 4 cores and no graphics card.
 
-**Handbook questions (40)**
+**Handbook questions (80)**
 
-| Kind | With retrieval | Model alone |
-|---|---|---|
-| Direct | 10 of 12 | 0 of 12 |
-| Asked in other words | 6 of 9 | 0 of 9 |
-| Old and new policy disagree | 4 of 4 | 0 of 4 |
-| Needs two sections | 1 of 5 | 0 of 5 |
-| Not in the handbook | 9 of 10 | 10 of 10 |
-| **All** | **30 of 40** | **10 of 40** |
+| Kind | `qwen2.5:3b` before | `qwen2.5:3b` now | `qwen3:4b-instruct` before | `qwen3:4b-instruct` now |
+|---|---|---|---|---|
+| Direct | 19 of 20 | 20 of 20 | 15 of 20 | 20 of 20 |
+| Asked in other words | 15 of 20 | 11 of 20 | 7 of 20 | 17 of 20 |
+| Old and new policy disagree | 6 of 6 | 3 of 6 | 5 of 6 | 6 of 6 |
+| Needs two sections | 8 of 20 | 10 of 20 | 3 of 20 | 17 of 20 |
+| Not in the handbook | 9 of 14 | 10 of 14 | 13 of 14 | 13 of 14 |
+| **All** | **57 of 80** | **54 of 80** | **43 of 80** | **73 of 80** |
 
-One answer was first marked wrong because the key accepted "Tuesday" but not "Tuesdays". I corrected the key, which moved the total from 29 to 30.
+**Agent, for questions that need the records or arithmetic (30)**
 
-**Agent**: 6 of 10 on questions that need SQL or arithmetic. On the five questions that need two sections it got 3, against 1 for plain retrieval. It is slower: usually 30 to 60 seconds, against about 15.
+| Kind | `qwen2.5:3b` before | `qwen2.5:3b` now | `qwen3:4b-instruct` before | `qwen3:4b-instruct` now |
+|---|---|---|---|---|
+| Records (SQL) | 9 of 10 | 7 of 10 | 10 of 10 | 10 of 10 |
+| Arithmetic | 5 of 10 | 4 of 10 | 9 of 10 | 9 of 10 |
+| Records and handbook | 3 of 10 | 3 of 10 | 7 of 10 | 8 of 10 |
+| **All** | **17 of 30** | **14 of 30** | **26 of 30** | **27 of 30** |
 
-**Search** (the 30 answerable questions)
+`qwen2.5:3b` was the default before. `qwen3:4b-instruct` answers better, and its Apache 2.0 licence allows commercial use, which the research licence of `qwen2.5:3b` doesn't.
+
+**Search** (the 66 answerable handbook questions, without a language model)
 
 | Search | Recall@k | MRR | nDCG | Fact in the text |
 |---|---|---|---|---|
-| Keywords only | 0.98 | 0.96 | 0.96 | 97% |
-| Vectors only | 0.97 | 0.98 | 0.96 | 90% |
-| Both, fused | 0.97 | 0.98 | 0.96 | 97% |
-| Both, fused, reranked | 0.98 | 0.98 | 0.97 | 93% |
+| Keywords only | 0.96 | 0.89 | 0.90 | 91% |
+| Vectors only | 0.95 | 0.96 | 0.93 | 89% |
+| Both, fused | 0.98 | 0.95 | 0.95 | 94% |
+| Both, fused, reranked | 0.95 | 0.97 | 0.95 | 91% |
+| Reranked, following names | 0.95 | 0.97 | 0.95 | 92% |
 
 **HNSW** on 3,000 clustered random vectors finds 99.4% of the true top 10 while comparing 5.8% of them.
 
 ### What the numbers say
 
-- With 13 short documents, keyword search alone does as well as the full pipeline. On the practice questions the full pipeline was clearly better (100% against 87% of facts found). The test questions didn't confirm that.
-- The checks in code catch invented numbers, quotes and citations, but they are weak proof that an answer is right. Of 23 answers that passed, 17 were right. Of 6 that were flagged, 4 were right.
-- The usual mistake is stopping one step early, such as naming the role instead of the person.
-- 40 questions is a small test. One question is 2.5 points.
+- **The gain needs the new code and the new model together.** With the first version, `qwen3:4b-instruct` declined 35 of the 80 questions. Ollama makes it fill in its form in alphabetical order, so it had to say whether it found the answer before it had copied anything.
+- **With the old model nothing improved.** It got 54, against 57 before, although it went from 55 to 72 on the 78 practice questions. What was tuned there didn't carry over. It often copies the right line and then says that the line doesn't answer the question.
+- **The agent got better because of the model.** With `qwen3:4b-instruct` the new prompts and tools brought one more question, with `qwen2.5:3b` three fewer. Two other changes made the practice results worse and were dropped: searching before the first step, and showing the range of every column.
+- **The checks say more about a better model.** With `qwen3:4b-instruct`, 60 answers passed them and 59 of those were right. Of the 3 that were flagged, 1 was right. With `qwen2.5:3b`, 42 of the 49 that passed were right.
+- **Some mistakes are still bad ones.** Asked how many women are in the winter crew, it guessed from first names. The checks flagged that. Asked how long a medical plane takes in January, it said "zero hours", and that passed.
+- Following names brought the missing fact into the text for 98% of the practice questions, up from 89%. On the questions above it was 92%, up from 91%.
+- An answer took 23 seconds on average, and the agent took 56.
+- One question is 1.25 points here, so a difference of two or three means little.
 
 Repeat them:
 
 ```bash
-glassbox eval-retrieval                  # no language model needed
-glassbox eval-answers --replay           # grades the recorded replies
-glassbox eval-answers                    # asks the model
-glassbox eval-answers --split agent
+glassbox eval-retrieval                          # no language model needed
+glassbox eval-answers --replay                   # grades the recorded replies
+glassbox eval-answers --trace                    # asks the model, and shows the steps of wrong answers
+glassbox eval-answers --split test-agent
 glassbox bench --size 3000
 ```
 
