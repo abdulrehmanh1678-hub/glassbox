@@ -46,7 +46,7 @@ def make_llm(settings: Settings) -> LLM:
     if settings.provider == "claude":
         return Claude(settings.model or "claude-opus-5-6")
     if settings.provider == "ollama":
-        return Ollama(settings.model or "qwen2.5:3b", settings.ollama_url)
+        return Ollama(settings.model or "qwen3:4b-instruct", settings.ollama_url)
     raise ValueError(f"unknown provider {settings.provider!r}: use ollama or claude")
 
 

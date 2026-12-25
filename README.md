@@ -18,7 +18,7 @@ cd glassbox
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e .
-ollama pull qwen2.5:3b
+ollama pull qwen3:4b-instruct
 glassbox serve
 ```
 
@@ -31,7 +31,7 @@ glassbox ask "How much spare fuel must a field party carry?" --trace
 glassbox ask "How many trips used Petrel?" --agent
 ```
 
-With Docker: `docker compose up`. It downloads the language model too (about 2 GB).
+With Docker: `docker compose up`. It downloads the language model too (about 2.5 GB).
 
 **With Claude instead of a local model** (paid):
 
@@ -218,7 +218,7 @@ CI builds it on every push, opens it in a browser on a desktop and a phone, and 
 
 - There are no accounts. It listens on your computer only, and shouldn't be put on the internet as it is.
 - Screening for prompt injection catches known patterns, not every attack. The real protection is that every tool can only read.
-- A 3B model makes mistakes. Read the highlighted source before relying on an answer.
+- A small model makes mistakes. Read the highlighted source before relying on an answer.
 
 ## Development
 

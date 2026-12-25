@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       split: { description: "Which questions", default: practice }
-      model: { description: "Ollama model", default: "qwen2.5:3b" }
+      model: { description: "Ollama model", default: "qwen3:4b-instruct" }
       commit: { description: "Commit the replies to this branch", type: boolean, default: false }
 permissions: { contents: read }
 

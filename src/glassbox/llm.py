@@ -196,6 +196,8 @@ class Ollama:
         odds: list[Piece] = []
         try:
             with self._http.stream("POST", "/api/chat", json=body) as response:
+                if response.status_code == 404:
+                    raise LLMError(f"Ollama has no {self.name} yet. Run `ollama pull {self.name}`.")
                 if response.status_code != 200:
                     response.read()
                     raise LLMError(f"Ollama said: {response.json().get('error', response.text)}")

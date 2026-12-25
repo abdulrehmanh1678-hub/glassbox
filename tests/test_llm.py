@@ -84,7 +84,7 @@ def test_ollama_tool_calls():
 @pytest.mark.parametrize(
     ("llm", "message"),
     [
-        (ollama({"error": "model 'm' not found"}, status=404), "not found"),
+        (ollama({"error": "model 'm' not found"}, status=404), "Run `ollama pull m`"),
         (ollama({"message": {"content": "a"}}), "closed the stream early"),
         (ollama({"error": "out of memory"}), "out of memory"),
         (Ollama("m", "http://127.0.0.1:9"), "Can't reach Ollama"),
