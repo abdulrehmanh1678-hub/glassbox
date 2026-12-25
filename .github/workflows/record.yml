@@ -14,17 +14,22 @@ jobs:
     if: inputs.split == 'order'
     strategy:
       fail-fast: false
-      matrix: { version: ["0.13.5", "0.24.0", "0.30.0", "0.32.0", "0.34.0", "0.35.1", "0.40.0", "0.40.26"] }
+      matrix: { model: ["qwen2.5:0.5b", "qwen2.5:3b", "qwen3:4b-instruct", "llama3.2:3b"] }
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - run: |
-          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${{ matrix.version }} sh
-          (ollama serve > /dev/null 2>&1 &) # not every machine starts it by itself
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo pkill ollama; sleep 2
+          (ollama serve > server.log 2>&1 &)
           for i in $(seq 30); do ollama list && break; sleep 1; done
-          ollama pull qwen2.5:0.5b > /dev/null 2>&1
-          ollama -v
-          curl -s localhost:11434/api/chat -d '{"model":"qwen2.5:0.5b","stream":false,"options":{"temperature":0,"num_predict":60},"messages":[{"role":"user","content":"The sky is blue. What colour is the sky?"}],"format":{"type":"object","properties":{"quote":{"type":"string"},"answered":{"type":"boolean"},"answer":{"type":"string"}},"required":["quote","answered","answer"]}}' | python3 -c 'import json,sys; r=json.load(sys.stdin); print("ORDER ${{ matrix.version }}", list(json.loads(r["message"]["content"])) if "message" in r else r)'
+          ollama pull ${{ matrix.model }} > /dev/null 2>&1
+          ollama show --modelfile ${{ matrix.model }} > Modelfile
+          ollama create copied -f Modelfile > /dev/null 2>&1
+          for model in ${{ matrix.model }} copied; do
+            curl -s localhost:11434/api/chat -d '{"model":"'$model'","stream":false,"options":{"temperature":0,"num_predict":60},"messages":[{"role":"user","content":"The sky is blue. What colour is the sky?"}],"format":{"type":"object","properties":{"quote":{"type":"string"},"answered":{"type":"boolean"},"answer":{"type":"string"}},"required":["quote","answered","answer"]}}' | python3 -c 'import json,sys; r=json.load(sys.stdin); print("ORDER '$model'", r["message"]["content"] if "message" in r else r)'
+          done
+          ollama -v; grep -i -E "starting|engine|runner" server.log | cut -c1-300 | tail -8; nproc; grep -m1 "model name" /proc/cpuinfo
 
   # The version before these changes, on the new questions.
   before:
