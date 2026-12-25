@@ -14,12 +14,13 @@ jobs:
     if: inputs.split == 'order'
     strategy:
       fail-fast: false
-      matrix: { version: ["0.12.11", "0.13.5", "0.17.0", "0.20.0", "0.24.0", "0.28.0", "0.32.0", "0.36.0", "0.40.0"] }
+      matrix: { version: ["0.13.5", "0.24.0", "0.30.0", "0.32.0", "0.34.0", "0.35.1", "0.40.0", "0.40.26"] }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - run: |
           curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${{ matrix.version }} sh
+          (ollama serve > /dev/null 2>&1 &) # not every machine starts it by itself
           for i in $(seq 30); do ollama list && break; sleep 1; done
           ollama pull qwen2.5:0.5b > /dev/null 2>&1
           ollama -v
@@ -48,6 +49,7 @@ jobs:
           pip install -e .
       - run: |
           curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${{ inputs.ollama }} sh
+          (ollama serve > /dev/null 2>&1 &) # not every machine starts it by itself
           for i in $(seq 30); do ollama list && break; sleep 1; done
           ollama pull "$MODEL" > /dev/null 2>&1; ollama -v; ollama show "$MODEL" --license | head -5
         env: { MODEL: "${{ inputs.model }}" }
