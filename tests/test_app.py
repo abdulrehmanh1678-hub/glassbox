@@ -131,6 +131,7 @@ def question(**more):
         ("Unknown", "unknown", question(must=("5",)), "abstained"),
         ("Unknown", "unknown", question(kind="unanswerable"), "right"),
         ("It is blue.", "answered", question(kind="unanswerable"), "wrong"),
+        ("The sources don't say.", "answered", question(kind="unanswerable"), "right"),
         ("Broken", "error", question(kind="unanswerable"), "error"),
         ("The rate is 13.65.", "answered", question(must=("13.6",)), "wrong"),
     ],

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .checks import without_citations
+from .checks import says_not_there, without_citations
 from .embed import Embedder, Reranker
 from .links import follow
 from .rag import Answer
@@ -111,7 +111,7 @@ def grade(question: Question, answer: Answer) -> str:
     """right, wrong, abstained or error. Declining an unanswerable question is right."""
     if answer.status == "error":
         return "error"
-    if answer.status == "unknown":
+    if answer.status == "unknown" or says_not_there(answer.text):
         return "abstained" if question.answerable else "right"
     if not question.answerable:
         return "wrong"
