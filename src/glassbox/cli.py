@@ -16,7 +16,7 @@ from .app import Glassbox, Settings, create_app, make_llm
 from .evals import Question, Report, eval_answers, eval_retrieval, load_questions
 from .index import HNSW, FlatIndex
 from .llm import LLM, Cassette
-from .rag import Answer, RagPipeline
+from .rag import Answer, RagConfig, RagPipeline
 from .retrieve import RetrievalConfig
 
 RECORDINGS, RESULTS = Path("eval/recordings"), Path("eval/results")
@@ -84,12 +84,14 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     return 0
 
 
-ABLATIONS: dict[str, RetrievalConfig] = {
-    "Keywords only": RetrievalConfig(vectors=False, rerank=False),
-    "Vectors only": RetrievalConfig(keywords=False, rerank=False),
-    "Both, fused": RetrievalConfig(rerank=False),
-    "Both, fused, reranked": RetrievalConfig(),
-    "The same, old policies included": RetrievalConfig(skip_superseded=False),
+# How to search, and how many names to follow.
+ABLATIONS: dict[str, tuple[RetrievalConfig, int]] = {
+    "Keywords only": (RetrievalConfig(vectors=False, rerank=False), 0),
+    "Vectors only": (RetrievalConfig(keywords=False, rerank=False), 0),
+    "Both, fused": (RetrievalConfig(rerank=False), 0),
+    "Both, fused, reranked": (RetrievalConfig(), 0),
+    "The same, old policies included": (RetrievalConfig(skip_superseded=False), 0),
+    "Reranked, following names": (RetrievalConfig(), RagConfig.links),
 }
 
 
@@ -97,16 +99,14 @@ def cmd_eval_retrieval(args: argparse.Namespace) -> int:
     box = open_box(args)
     questions = load_questions(args.questions, args.split)
     print("| Search | Recall@k | MRR | nDCG | Fact in the text |\n|---|---|---|---|---|")
-    results = {}
-    for name, config in ABLATIONS.items():
+    for name, (config, links) in ABLATIONS.items():
         r = eval_retrieval(
-            questions, box.base.snapshot, box.base.embedder, box.rag.reranker, config
+            questions, box.base.snapshot, box.base.embedder, box.rag.reranker, config, links
         )
-        results[name] = r
         print(
             f"| {name} | {r['recall']:.2f} | {r['mrr']:.2f} | {r['ndcg']:.2f} | {r['fact']:.0%} |"
         )
-    if args.min_fact and results["Both, fused, reranked"]["fact"] < args.min_fact:
+    if args.min_fact and r["fact"] < args.min_fact:
         print(f"Below the limit of {args.min_fact:.0%}", file=sys.stderr)
         return 1
     return 0

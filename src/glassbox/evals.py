@@ -17,6 +17,7 @@ from typing import Any
 
 from .checks import without_citations
 from .embed import Embedder, Reranker
+from .links import follow
 from .rag import Answer
 from .retrieve import RetrievalConfig, retrieve
 from .store import Snapshot
@@ -71,6 +72,7 @@ def eval_retrieval(
     embedder: Embedder,
     reranker: Reranker | None,
     config: RetrievalConfig,
+    links: int = 0,
 ) -> dict[str, float]:
     totals: dict[str, float] = defaultdict(float)
     count = 0
@@ -80,7 +82,10 @@ def eval_retrieval(
         hits = retrieve(q.question, base, embedder, reranker, config, Trace("eval", q.id))
         result = ranking_metrics([h.chunk.doc_id for h in hits], set(q.docs), config.top_k)
         # Finding the right document isn't enough: is the fact in the text that was found?
-        text = "\n".join(h.chunk.indexed_text for h in hits)
+        found = [h.chunk.indexed_text for h in hits]
+        if links:
+            found += [k.entry.text for k in follow(q.question, hits, base.entries, reranker, links)]
+        text = "\n".join(found)
         result["fact"] = float(all(_found(m, text) for m in q.must))
         for name, value in result.items():
             totals[name] += value

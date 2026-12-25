@@ -124,11 +124,19 @@ class Tables:
         self._db.execute(f"CREATE TABLE {table} ({columns})")
         self._db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * len(names))})", rows)
         self._db.commit()
-        first, last = (
-            ", ".join(f"{n}={v}" for n, v in zip(names, row, strict=True))
-            for row in (rows[0], rows[-1])
-        )
-        self.schema.append(f"{table}({columns}), {len(rows)} rows. First: {first}. Last: {last}")
+        about = [
+            f"{n} {self._values(sorted(set(column)))}"
+            for n, k, column in zip(names, kinds, zip(*rows, strict=True), strict=True)
+            if k == "TEXT"
+        ]
+        self.schema.append(f"{table}({columns}), {len(rows)} rows, where {'; '.join(about)}")
+
+    @staticmethod
+    def _values(values: list[str]) -> str:
+        """What a column of text holds. A model that knows this doesn't have to guess a filter."""
+        if len(values) <= 12:
+            return "is " + ", ".join(repr(v) for v in values)
+        return f"runs from {values[0]} to {values[-1]}"
 
     @staticmethod
     def _authorise(action: int, a: str | None, b: str | None, *_: Any) -> int:
