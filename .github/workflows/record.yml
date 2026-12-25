@@ -5,11 +5,29 @@ on:
       split: { description: "Which questions", default: baseline }
       model: { description: "Ollama model", default: "qwen2.5:3b" }
       commit: { description: "Commit the replies to this branch", type: boolean, default: false }
+      ollama: { description: "Ollama version", default: "" }
 permissions: { contents: read }
 
-# The version before these changes, on the new questions.
 jobs:
+  # In which order does each version of Ollama write the fields of a reply?
+  order:
+    if: inputs.split == 'order'
+    strategy:
+      fail-fast: false
+      matrix: { version: ["0.12.11", "0.13.5", "0.17.0", "0.20.0", "0.24.0", "0.28.0", "0.32.0", "0.36.0", "0.40.0"] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${{ matrix.version }} sh
+          for i in $(seq 30); do ollama list && break; sleep 1; done
+          ollama pull qwen2.5:0.5b > /dev/null 2>&1
+          ollama -v
+          curl -s localhost:11434/api/chat -d '{"model":"qwen2.5:0.5b","stream":false,"options":{"temperature":0,"num_predict":60},"messages":[{"role":"user","content":"The sky is blue. What colour is the sky?"}],"format":{"type":"object","properties":{"quote":{"type":"string"},"answered":{"type":"boolean"},"answer":{"type":"string"}},"required":["quote","answered","answer"]}}' | python3 -c 'import json,sys; r=json.load(sys.stdin); print("ORDER ${{ matrix.version }}", list(json.loads(r["message"]["content"])) if "message" in r else r)'
+
+  # The version before these changes, on the new questions.
   before:
+    if: inputs.split == 'baseline'
     strategy:
       fail-fast: false
       matrix:
@@ -28,8 +46,10 @@ jobs:
           sed -E 's/"split": "practice"/"split": "dev"/; s/"split": "test-agent"/"split": "agent"/; s/"split": "practice-agent"/"split": "agent-dev"/' /tmp/questions.jsonl > eval/questions.jsonl
           rm eval/recordings/*
           pip install -e .
-      - run: curl -fsSL https://ollama.com/install.sh | sh
-      - run: ollama pull "$MODEL" && ollama show "$MODEL" --license | head -5
+      - run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${{ inputs.ollama }} sh
+          for i in $(seq 30); do ollama list && break; sleep 1; done
+          ollama pull "$MODEL" > /dev/null 2>&1; ollama -v; ollama show "$MODEL" --license | head -5
         env: { MODEL: "${{ inputs.model }}" }
       - run: glassbox eval-answers --split ${{ matrix.split }} --save rows.json
       - run: echo "ROWS $(base64 -w0 < rows.json) END"
