@@ -63,9 +63,6 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: pytest tests/browser
         env: { GLASSBOX_SITE: dist/demo }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: pictures, path: dist/pictures, if-no-files-found: ignore }
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist/demo }
 
