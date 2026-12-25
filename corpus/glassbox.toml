@@ -28,6 +28,6 @@ mode = "agent"
 why = "SQL"
 
 [[starters]]
-question = "How many litres of water can the melter make in a week?"
+question = "How many hours does Tern need to drive to Camp Meridian and back at top speed? Round to one decimal."
 mode = "agent"
-why = "search and arithmetic"
+why = "two lookups and a sum"

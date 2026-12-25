@@ -64,7 +64,7 @@ flowchart TD
 
 **A second look.** Code compares the answer with the question and the sources. If a name, a number or a year was asked for and the answer has none, or it has a number that the sources lack, the model is told so and tries once more. It may also take its answer back.
 
-In agent mode the model chooses between searching, SQL on the station's records, and a calculator. Here it guessed `200 * 7`. The code refused, because no source had mentioned 200, so it looked the number up.
+In agent mode the model chooses between searching, SQL on the station's records, and a calculator. Here it doubled 86 km in its head and asked for `172 / 22`. The code refused, because no source mentions 172, so it wrote out the whole sum.
 
 ![The agent's steps, with a refused calculation in red](docs/agent.jpg)
 

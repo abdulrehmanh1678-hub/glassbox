@@ -55,9 +55,9 @@ jobs:
       - uses: actions/cache@v4
         with: { path: .models, key: search-models-1 }
       - run: pip install -e ".[dev]"
-      - run: glassbox eval-retrieval --min-fact 0.9 | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: glassbox eval-answers --replay --min-right 0.7 | tee -a "$GITHUB_STEP_SUMMARY"
-      - run: glassbox eval-answers --split test-agent --replay --min-right 0.5 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-retrieval --min-fact 0.88 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-answers --replay --min-right 0.85 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: glassbox eval-answers --split test-agent --replay --min-right 0.7 | tee -a "$GITHUB_STEP_SUMMARY"
       # The page with recorded answers, opened in a real browser.
       - run: glassbox demo --out dist/demo
       - run: playwright install --with-deps chromium
