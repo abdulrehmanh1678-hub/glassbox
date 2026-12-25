@@ -69,4 +69,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add eval
           git commit -m "Record the replies of $MODEL to the $SPLIT questions"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          git pull --rebase -X theirs # the new recording wins
+          git push
