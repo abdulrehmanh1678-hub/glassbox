@@ -132,7 +132,9 @@ class Tables:
             f"{n} {self._values(sorted(set(column)), k)}"
             for n, k, column in zip(names, kinds, zip(*rows, strict=True), strict=True)
         ]
-        self.schema.append(f"{table}({columns}), {len(rows)} rows, where {'; '.join(about)}")
+        example = ", ".join(f"{n}={v}" for n, v in zip(names, rows[0], strict=True))
+        self.schema.append(f"{table}({columns}), {len(rows)} rows, for example {example}")
+        del about
 
     @staticmethod
     def _values(values: list[str], kind: str) -> str:
