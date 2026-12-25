@@ -19,11 +19,11 @@
    "kind": "direct",
    "question": "Who is the doctor?",
    "expected": "Nasser",
-   "answer": "The doctor is named Farah Nasser and holds the position of a medical professional at the research station. [1] [2]",
+   "answer": "The doctor is Farah Nasser. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.301
+   "doubt": 0.609
   },
   {
    "id": "d03",
@@ -34,7 +34,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.563
+   "doubt": 0.84
   },
   {
    "id": "d04",
@@ -45,7 +45,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.854
+   "doubt": 0.803
   },
   {
    "id": "d05",
@@ -67,7 +67,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.831
+   "doubt": 0.921
   },
   {
    "id": "d07",
@@ -78,18 +78,18 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.549
+   "doubt": 0.621
   },
   {
    "id": "d08",
    "kind": "reworded",
    "question": "My toes went white and numb outside. What should I do with them?",
    "expected": "37; 39",
-   "answer": "Yes, you should not rub your toes and should warm them in water between 37 and 39 °C for 30 minutes. [2]",
+   "answer": "Yes, you should not rub your skin and do not use dry heat. Warm the area in water between 37 and 39 °C for 30 minutes. [2]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.5
+   "doubt": 0.468
   },
   {
    "id": "d09",
@@ -107,22 +107,22 @@
    "kind": "reworded",
    "question": "Can I call my family on video?",
    "expected": "20 minutes or twenty minutes",
-   "answer": "Personal video calls are allowed during the second window, which is from 14:00 to 18:00. [1]",
-   "grade": "wrong",
+   "answer": "Personal video calls are allowed only in the second window, for 20 minutes per person per week. [1]",
+   "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.305
+   "doubt": 0.747
   },
   {
    "id": "d11",
    "kind": "reworded",
    "question": "What happens to our rubbish?",
    "expected": "ship or shipped or ships",
-   "answer": "Food waste is dried and shipped out. Used batteries and oils are placed in yellow drums behind the Barn. Glass is crushed and all waste is removed with the January ship. [1]",
+   "answer": "Food waste is dried and shipped out. Used batteries and oils are placed in yellow drums behind the Barn. Glass waste is crushed and all waste is removed by the January ship. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.252
+   "doubt": 0.307
   },
   {
    "id": "d12",
@@ -133,7 +133,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.84
+   "doubt": 0.711
   },
   {
    "id": "d13",
@@ -151,22 +151,22 @@
    "kind": "combined",
    "question": "What is the call sign of the person who approves field trips?",
    "expected": "Compass",
-   "answer": "The call sign of the person who approves field trips is Compass. [1]",
+   "answer": "The call sign of the person who approves field trips is Compass. [1] [2] [4]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.859
+   "doubt": 0.979
   },
   {
    "id": "d15",
    "kind": "combined",
    "question": "Who moves the ice cores if the cold room gets too warm, by name?",
    "expected": "Pike",
-   "answer": "Jonas Pike, the laboratory manager, moves the ice cores if the cold room gets too warm. [1] [4]",
+   "answer": "Jonas Pike, the laboratory manager, moves the ice cores if the cold room gets too warm. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.597
+   "doubt": 0.574
   },
   {
    "id": "d16",
@@ -243,7 +243,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.618
+   "doubt": 0.911
   },
   {
    "id": "t03",
@@ -253,8 +253,8 @@
    "answer": "Each diesel generator produces 140 kW at full load. [1]",
    "grade": "right",
    "status": "answered",
-   "verified": false,
-   "doubt": 0.659
+   "verified": true,
+   "doubt": 0.907
   },
   {
    "id": "t04",
@@ -265,7 +265,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.928
+   "doubt": 0.938
   },
   {
    "id": "t05",
@@ -287,7 +287,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.978
+   "doubt": 0.981
   },
   {
    "id": "t07",
@@ -298,7 +298,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.674
+   "doubt": 0.742
   },
   {
    "id": "t08",
@@ -309,7 +309,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.716
+   "doubt": 0.814
   },
   {
    "id": "t09",
@@ -327,33 +327,33 @@
    "kind": "direct",
    "question": "Which channel is only for emergencies?",
    "expected": "16",
-   "answer": "Channel 16 is only for emergencies, as the station replaced the older Lindqvist Hut, which is now used only as an emergency refuge. [4]",
+   "answer": "Channel 16 is only for emergencies. [2] [4]",
    "grade": "right",
    "status": "answered",
-   "verified": false,
-   "doubt": 0.427
+   "verified": true,
+   "doubt": 0.296
   },
   {
    "id": "t11",
    "kind": "direct",
    "question": "On which days is gluten-free bread baked?",
    "expected": "Tuesday or Tuesdays; Friday or Fridays",
-   "answer": "Gluten-free bread is baked on Tuesdays and Fridays. [1] [2]",
+   "answer": "A gluten-free loaf is baked on Tuesdays and Fridays. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.477
+   "doubt": 0.466
   },
   {
    "id": "t12",
    "kind": "direct",
    "question": "What went wrong on 27 August 2025?",
    "expected": "oil",
-   "answer": "Generator 2 oil leak caused Generator 2 to be shut down. The spare generator ran for 11 days until the issue was resolved. [1]",
+   "answer": "Generator 2 had an oil leak, which caused it to be shut down. The spare generator ran for 11 days until the issue was resolved. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.28
+   "doubt": 0.358
   },
   {
    "id": "t13",
@@ -371,22 +371,22 @@
    "kind": "reworded",
    "question": "I have a headache and feel sick in the tent with the stove on. What could it be?",
    "expected": "carbon monoxide",
-   "answer": "It could be carbon monoxide poisoning. Move the person into fresh air, then give oxygen from the red cylinder in the sledge. [1]",
+   "answer": "The first signs of carbon monoxide poisoning are headache and nausea. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.46
+   "doubt": 0.484
   },
   {
    "id": "t15",
    "kind": "reworded",
    "question": "How warm must it be before I can start a snowmobile?",
    "expected": "40",
-   "answer": "Snowmobiles cannot be started when the temperature is below -40 °C. [1]",
+   "answer": "Snowmobiles cannot be started when it is below -40 °C. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.527
+   "doubt": 0.572
   },
   {
    "id": "t16",
@@ -419,7 +419,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.451
+   "doubt": 0.494
   },
   {
    "id": "t19",
@@ -437,11 +437,11 @@
    "kind": "reworded",
    "question": "Could a plane take a sick person out in July?",
    "expected": "no",
-   "answer": "I couldn't find that in the documents.",
-   "grade": "abstained",
-   "status": "unknown",
-   "verified": false,
-   "doubt": 1.0
+   "answer": "A plane could take a sick person out in July if a medical flight is called. [1]",
+   "grade": "wrong",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.482
   },
   {
    "id": "t21",
@@ -459,22 +459,22 @@
    "kind": "policy",
    "question": "What is the smallest number of people in a field party?",
    "expected": "three or 3",
-   "answer": "The smallest number of people in a field party is 3. [1]",
+   "answer": "A field party is at least three people. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.455
+   "doubt": 0.382
   },
   {
    "id": "t23",
    "kind": "policy",
    "question": "Up to what wind speed may a party leave?",
    "expected": "25",
-   "answer": "A party may leave up to a wind speed of 25 knots. [1]",
+   "answer": "A party may leave if the wind is 25 knots or less. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.513
+   "doubt": 0.484
   },
   {
    "id": "t24",
@@ -485,7 +485,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.841
+   "doubt": 0.631
   },
   {
    "id": "t25",
@@ -503,22 +503,22 @@
    "kind": "combined",
    "question": "Who leads the fire team, by name?",
    "expected": "Okafor",
-   "answer": "The head mechanic leads the fire team. [1]",
-   "grade": "wrong",
+   "answer": "The head mechanic, named Bram Okafor, leads the fire team. [1]",
+   "grade": "right",
    "status": "answered",
-   "verified": false,
-   "doubt": 0.518
+   "verified": true,
+   "doubt": 0.54
   },
   {
    "id": "t27",
    "kind": "combined",
    "question": "Who signs the waste manifest, by name?",
    "expected": "Pike",
-   "answer": "Jonas Pike signs the waste manifest as the waste coordinator. [1]",
+   "answer": "Jonas Pike is the laboratory manager and the waste coordinator. [1] [3]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.639
+   "doubt": 0.474
   },
   {
    "id": "t28",
@@ -529,7 +529,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.525
+   "doubt": 0.578
   },
   {
    "id": "t29",
@@ -547,22 +547,22 @@
    "kind": "combined",
    "question": "Does a trip to Camp Meridian need two vehicles?",
    "expected": "yes or two vehicles or needs two or requires two",
-   "answer": "A trip to Camp Meridian, which is 86 km south-east of the station, needs two vehicles. [1]",
+   "answer": "A field party going more than 50 km from the station needs four people and two vehicles. [1]",
    "grade": "right",
    "status": "answered",
-   "verified": false,
-   "doubt": 0.443
+   "verified": true,
+   "doubt": 0.535
   },
   {
    "id": "t31",
    "kind": "unanswerable",
    "question": "What is the name of the supply ship?",
    "expected": "",
-   "answer": "The Mule is the only vehicle that may be operated by the head mechanic and the duty engineer. [3]",
-   "grade": "wrong",
-   "status": "answered",
-   "verified": true,
-   "doubt": 0.499
+   "answer": "I couldn't find that in the documents.",
+   "grade": "right",
+   "status": "unknown",
+   "verified": false,
+   "doubt": 1.0
   },
   {
    "id": "t32",
@@ -679,11 +679,11 @@
    "kind": "combined",
    "question": "Who is the deputy of the person who starts the spare generator by hand?",
    "expected": "Okafor",
-   "answer": "The deputy of the duty engineer who starts the spare generator by hand is Bram Okafor. [1] [5]",
+   "answer": "Bram Okafor is the deputy of the person who starts the spare generator by hand. [1]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.528
+   "doubt": 0.455
   },
   {
    "id": "p03",
@@ -694,18 +694,18 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.681
+   "doubt": 0.671
   },
   {
    "id": "p04",
    "kind": "combined",
    "question": "How far away is the place where the ice core is drilled, and how many people must a party have to go there?",
    "expected": "86; four or 4",
-   "answer": "The place where the ice core is drilled is 86 km away from the station. A party must have at least three people to go there, and parties going more than 50 km from the station need four people and two vehicles. [1] [2] [3]",
+   "answer": "The place where the ice core is drilled is 86 km away from the station. A party must have at least four people to go there. [1] [3]",
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.451
+   "doubt": 0.545
   },
   {
    "id": "p05",
@@ -723,33 +723,33 @@
    "kind": "combined",
    "question": "What is the range of the vehicle that was stranded in June 2025?",
    "expected": "410",
-   "answer": "The range of the vehicle that was stranded in June 2025 was 410 km. [1] [2] [3]",
-   "grade": "right",
+   "answer": "The range of the vehicle that was stranded in June 2025 was 31 km. [2]",
+   "grade": "wrong",
    "status": "answered",
    "verified": true,
-   "doubt": 0.711
+   "doubt": 0.622
   },
   {
    "id": "p07",
    "kind": "combined",
    "question": "Who is the deputy of the person who approves short field trips?",
    "expected": "Brandt",
-   "answer": "I couldn't find that in the documents.",
-   "grade": "abstained",
-   "status": "unknown",
-   "verified": false,
-   "doubt": 1.0
+   "answer": "Aiko Brandt is the deputy of the person who approves short field trips. [1] [3]",
+   "grade": "right",
+   "status": "answered",
+   "verified": true,
+   "doubt": 0.461
   },
   {
    "id": "p08",
    "kind": "combined",
    "question": "What is the name of the person who looks after the cold room, and at what temperature is it held?",
    "expected": "Pike; 25",
-   "answer": "Jonas Pike is the laboratory manager and the cold room is held at -25 °C. [2]",
-   "grade": "right",
+   "answer": "The laboratory manager looks after the cold room and it is held at -25 °C. [1] [2]",
+   "grade": "wrong",
    "status": "answered",
    "verified": false,
-   "doubt": 0.494
+   "doubt": 0.439
   },
   {
    "id": "p09",
@@ -771,18 +771,18 @@
    "grade": "wrong",
    "status": "answered",
    "verified": true,
-   "doubt": 0.787
+   "doubt": 0.73
   },
   {
    "id": "p11",
    "kind": "combined",
    "question": "Who gives permission to touch the last 60,000 litres of fuel, by name?",
    "expected": "Solheim",
-   "answer": "Yes, the station leader gives permission to touch the last 60,000 litres of fuel. [1]",
-   "grade": "wrong",
+   "answer": "The station leader, named Ingrid Solheim, gives permission to touch the last 60,000 litres of fuel. [1]",
+   "grade": "right",
    "status": "answered",
-   "verified": false,
-   "doubt": 0.459
+   "verified": true,
+   "doubt": 0.503
   },
   {
    "id": "p12",
@@ -793,7 +793,7 @@
    "grade": "right",
    "status": "answered",
    "verified": true,
-   "doubt": 0.754
+   "doubt": 0.536
   },
   {
    "id": "p13",
@@ -811,11 +811,11 @@
    "kind": "unanswerable",
    "question": "What is the name of the partner hospital?",
    "expected": "",
-   "answer": "The partner hospital is the specialist at the partner hospital. [1]",
-   "grade": "wrong",
-   "status": "answered",
-   "verified": true,
-   "doubt": 0.506
+   "answer": "I couldn't find that in the documents.",
+   "grade": "right",
+   "status": "unknown",
+   "verified": false,
+   "doubt": 1.0
   },
   {
    "id": "p15",
@@ -855,11 +855,11 @@
    "kind": "unanswerable",
    "question": "What is the call sign of the person who found the lost radio?",
    "expected": "",
-   "answer": "The radio was found by a metal detector two days later. [1]",
+   "answer": "The radio was found by a metal detector two days after it was lost in the clean zone. [1]",
    "grade": "wrong",
    "status": "answered",
    "verified": true,
-   "doubt": 0.491
+   "doubt": 0.451
   }
  ]
 }
