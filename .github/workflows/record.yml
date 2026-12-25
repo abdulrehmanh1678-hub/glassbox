@@ -1,0 +1,55 @@
+name: Record
+# Asks the real model the evaluation questions, on GitHub's machines, and saves its replies.
+# CI replays them on every push. Run this again after changing a prompt.
+on:
+  workflow_dispatch:
+    inputs:
+      split: { description: "Which questions", default: practice }
+      model: { description: "Ollama model", default: "qwen2.5:3b" }
+      commit: { description: "Commit the replies to this branch", type: boolean, default: false }
+permissions: { contents: read }
+
+jobs:
+  ask:
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { FASTEMBED_CACHE_PATH: "${{ github.workspace }}/.models" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/cache@v4
+        with: { path: .models, key: search-models-1 }
+      - run: pip install -e .
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: ollama pull "$MODEL"
+        env: { MODEL: "${{ inputs.model }}" }
+      - run: |
+          rm -f eval/recordings/"$SPLIT"-*.jsonl
+          glassbox eval-answers --split "$SPLIT" --model "$MODEL" --part ${{ matrix.part }}/4
+        env: { MODEL: "${{ inputs.model }}", SPLIT: "${{ inputs.split }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.part }}", path: eval/recordings }
+
+  save:
+    needs: ask
+    if: inputs.commit
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: parts }
+      - env: { SPLIT: "${{ inputs.split }}" }
+        run: |
+          for file in parts/part-1/"$SPLIT"-*.jsonl; do
+            cat parts/part-*/"$(basename "$file")" | awk '!seen[$0]++' > eval/recordings/"$(basename "$file")"
+          done
+          rm -r parts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval/recordings
+          git commit -m "Record the replies to the $SPLIT questions" && git push
