@@ -126,8 +126,8 @@ The questions below were written after the first version and before any change t
 | Search | Recall@k | MRR | nDCG | Fact in the text |
 |---|---|---|---|---|
 | Keywords only | 0.96 | 0.89 | 0.90 | 91% |
-| Vectors only | 0.95 | 0.96 | 0.93 | 89% |
-| Both, fused | 0.98 | 0.95 | 0.95 | 94% |
+| Vectors only | 0.92 | 0.94 | 0.91 | 88% |
+| Both, fused | 0.96 | 0.95 | 0.94 | 91% |
 | Both, fused, reranked | 0.95 | 0.97 | 0.95 | 91% |
 | Reranked, following names | 0.95 | 0.97 | 0.95 | 92% |
 
@@ -138,7 +138,7 @@ The questions below were written after the first version and before any change t
 - **The gain needs the new code and the new model together.** With the first version, `qwen3:4b-instruct` declined 35 of the 80 questions. The likely reason is the order of the form: Ollama makes this model fill it in alphabetically, so it had to say whether it found the answer before it had copied a quote.
 - **With the old model nothing improved.** It got 54, against 57 before, although it went from 55 to 72 on the 78 practice questions. What was tuned there didn't carry over. It often copies the right line and then says that the line doesn't answer the question.
 - **The agent got better because of the model.** With `qwen3:4b-instruct` the new prompts and tools brought one more question, with `qwen2.5:3b` three fewer. Another change, searching before the model's first step, looked worse on the practice questions and was dropped.
-- **The checks say more about a better model.** With `qwen3:4b-instruct`, 60 answers passed them and 59 of those were right. Of the 3 that were flagged, 1 was right. With `qwen2.5:3b`, 42 of the 49 that passed were right.
+- **The checks say more about a better model.** With `qwen3:4b-instruct`, 60 answers passed them and 59 of those were right. Of the 3 that were flagged, 1 was right. With `qwen2.5:3b`, 42 of the 49 that passed were right. For the agent they are too strict: all 17 answers that passed were right, but so were 10 of the 13 that were flagged.
 - **Some mistakes are still bad ones.** Asked how many women are in the winter crew, it guessed from first names. The checks flagged that. Asked how long a medical plane takes in January, it said "zero hours", and that passed.
 - Following names brought the missing fact into the text for 98% of the practice questions, up from 89%. On the questions above it was 92%, up from 91%.
 - An answer took 23 seconds on average, and the agent took 56.
